@@ -1,12 +1,21 @@
 {
   "model": "gemini-3-pro-image",
-  "style": "Gritty painterly dark-fantasy oil painting in the style of classic 1970s-80s fantasy book cover illustration. Rich weathered textures, muted earthy palette with saturated heraldic accents. Fixed lighting from the upper left, soft shadow falling to the lower right. Consistent medieval knight armor language: riveted steel plates, leather straps, cloth banners.",
+  "style": "Heavy impasto oil painting in the style of classic 1970s-80s fantasy book cover illustration: visible brushwork, dramatic chiaroscuro, extremely detailed. Fixed lighting from the upper left. Consistent medieval knight armor language: plate, mail, leather straps, cloth banners. Never clean digital concept art.",
   "view": "Game unit sprite for a real-time strategy game. STRICT POSE: three-quarter view from about 45 degrees above, the whole creature angled so it walks toward the LOWER RIGHT corner of the frame: its head is on the right side of the image, turned away from the viewer, its tail trailing to the upper left. It is NOT facing the camera and NOT in flat side profile. Square 1:1 composition, full body with generous empty margin on every side, nothing cropped, single subject centered, strong readable silhouette.",
   "background": "Background must be a perfectly flat, solid, pure magenta color (#FF00FF) filling the entire image, with no gradient, no ground, no cast shadow, no scenery, no text, no border. No part of the unit may be magenta.",
   "realms": {
-    "crown": "Realm of the Crown: disciplined, ordered, royal blue and burnished gold livery, polished steel armor, heraldic blue banners.",
-    "horde": "Realm of the Horde: aggressive, raiding, blood red and rust orange livery, blackened iron and fur armor, ragged red banners.",
-    "marsh": "Realm of the Marsh Lords: amphibious and cunning, teal and moss green livery, bronze and bone armor, tattered teal banners."
+    "crown": {
+      "livery": "Realm of the Crown: royal, disciplined and noble. Palette of deep royal blue, polished silver and burnished gold. Heraldic blue banner with a gold crest.",
+      "wear": "Finely crafted, well-maintained armor: polished mirror-bright steel plate with gold filigree, engraved trim, blue silk caparison and tabard, gilded spikes and crest. Only light battle wear: a few small dents and scuffs. Proud, regal and imposing. The dinosaur hide is groomed and well kept."
+    },
+    "horde": {
+      "livery": "Realm of the Horde: savage raiders. Palette of blood red, rust orange and blackened iron. Ragged red war banner with a skull.",
+      "wear": "The GRITTIEST realm: crude blackened and heavily corroded iron plates riveted on in patches, jagged spikes, bone and skull trophies, thick matted fur trim, torn and bloodstained rags, mud, soot and grime everywhere, deep scars and old wounds on the dinosaur, war-paint splatter. Brutal, menacing and filthy."
+    },
+    "marsh": {
+      "livery": "Realm of the Marsh Lords: cunning swamp hunters. Palette of teal, moss green, tanned brown leather and bone. Tattered teal banner with a reed or fang crest.",
+      "wear": "Dirty and gritty, mostly LEATHER rather than plate: boiled and stitched leather armor, hide wraps, bone and fang plates, bronze fittings gone green with verdigris, rope and reed lashings, swamp mud, moss and slime clinging to everything, damp and stained. Scrappy, practical and swamp-worn."
+    }
   },
   "units": {
     "tyrant_rider": "A heavily armored knight riding an armored Tyrannosaurus rex warbeast: the rex wears a riveted steel head-plate and chest armor, the knight carries a lance with a banner. Heavy shock cavalry.",
@@ -15,5 +24,6 @@
     "shade_agent": "Two cloaked hooded assassins standing beside a pair of sleek Velociraptors, daggers drawn, stealthy and low.",
     "siege_corps": "A colossal Brachiosaurus carrying a wooden siege fortress platform on its back, with archers and a banner on the tower. Enormous scale."
   },
-  "reskin": "The attached SECOND image is the approved master sprite. Redraw this exact same creature in this exact same pose, camera angle, framing and scale, with identical anatomy and armor shapes, changing ONLY the livery colors, banner and heraldry to the realm described below."
+  "reskin": "The attached SECOND image is the approved master sprite. Redraw this exact same creature in this exact same pose, camera angle, framing and scale, with identical anatomy and body shape. Change the livery colors, banner, heraldry, armor materials and wear level to the realm described below.",
+  "portrait": "Dramatic heroic character portrait for a strategy game unit card. FRONT-FACING: the creature faces the camera head-on at a slightly low angle, jaws open and roaring, rider seated upright behind its head, banner behind. Three-quarter length framing from the front, vertical 4:5 composition. Painted atmospheric battlefield background fitting the realm, dramatic stormy sky, strong rim lighting."
 }

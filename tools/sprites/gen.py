@@ -15,17 +15,24 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = json.loads((ROOT / "tools/sprites/manifest.json").read_text())
 
 
-def build_prompt(unit, realm, with_ref, with_master=False):
+def realm_text(realm):
+    r = MANIFEST["realms"][realm]
+    return f"{r['livery']} {r['wear']}"
+
+
+def build_prompt(unit, realm, with_ref, with_master=False, portrait=False):
     m = MANIFEST
     ref_note = (
         "The attached image is a STYLE REFERENCE only: match its painterly rendering, "
         "armor design and color handling, but do NOT copy its composition, subject, scenery or any text in it. "
         if with_ref else ""
     )
+    if portrait:
+        return (f"{ref_note}{m['portrait']} {m['units'][unit]} {realm_text(realm)} Art style: {m['style']} No text, no border.")
     if with_master:
-        return (f"{ref_note}{m['reskin']} {m['realms'][realm]} {m['background']}")
+        return (f"{ref_note}{m['reskin']} {realm_text(realm)} {m['background']}")
     return (
-        f"{ref_note}{m['view']} {m['units'][unit]} {m['realms'][realm]} "
+        f"{ref_note}{m['view']} {m['units'][unit]} {realm_text(realm)} "
         f"Art style: {m['style']} {m['background']}"
     )
 
@@ -100,12 +107,19 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--ref", default=str(ROOT / "tools/sprites/ref/style-ref.png"))
     ap.add_argument("--no-ref", action="store_true")
+    ap.add_argument("--portrait", action="store_true", help="front-facing portrait with painted background (no keying)")
     ap.add_argument("--tag", default="", help="suffix for output names so experiments never overwrite approved art")
     ap.add_argument("--extra", default="", help="extra prompt text appended (style experiments)")
     ap.add_argument("--master", help="raw PNG of approved hero sprite; re-skin it for this realm")
     a = ap.parse_args()
     ref = None if a.no_ref else a.ref
-    prompt = build_prompt(a.unit, a.realm, bool(ref and Path(ref).exists()), bool(a.master))
+    prompt = build_prompt(a.unit, a.realm, bool(ref and Path(ref).exists()), bool(a.master), a.portrait)
+    if a.portrait:
+        png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, None)
+        out = ROOT / f"assets/portraits/{a.unit}_{a.realm}{a.tag}.png"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        im = Image.open(io.BytesIO(png)).convert("RGB"); im.thumbnail((1024, 1280)); im.save(out)
+        print(f"portrait {out} {im.size}"); return
     for attempt in range(1, 5):
         png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, a.master)
         if background_is_magenta(Image.open(io.BytesIO(png))):
