@@ -100,19 +100,21 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--ref", default=str(ROOT / "tools/sprites/ref/style-ref.png"))
     ap.add_argument("--no-ref", action="store_true")
+    ap.add_argument("--tag", default="", help="suffix for output names so experiments never overwrite approved art")
+    ap.add_argument("--extra", default="", help="extra prompt text appended (style experiments)")
     ap.add_argument("--master", help="raw PNG of approved hero sprite; re-skin it for this realm")
     a = ap.parse_args()
     ref = None if a.no_ref else a.ref
     prompt = build_prompt(a.unit, a.realm, bool(ref and Path(ref).exists()), bool(a.master))
     for attempt in range(1, 5):
-        png = call_gemini(prompt, ref, a.master)
+        png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, a.master)
         if background_is_magenta(Image.open(io.BytesIO(png))):
             break
         print(f"attempt {attempt}: background not magenta, retrying", file=sys.stderr)
     else:
         sys.exit("model never returned a magenta background")
-    raw = ROOT / f"assets/sprites/raw/{a.unit}_{a.realm}.png"
-    final = ROOT / f"assets/sprites/final/{a.unit}_{a.realm}.png"
+    raw = ROOT / f"assets/sprites/raw/{a.unit}_{a.realm}{a.tag}.png"
+    final = ROOT / f"assets/sprites/final/{a.unit}_{a.realm}{a.tag}.png"
     raw.parent.mkdir(parents=True, exist_ok=True); final.parent.mkdir(parents=True, exist_ok=True)
     raw.write_bytes(png)
     img = Image.open(io.BytesIO(png))
