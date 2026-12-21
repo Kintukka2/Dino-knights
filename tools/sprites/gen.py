@@ -28,7 +28,7 @@ def build_prompt(unit, realm, with_ref, with_master=False, portrait=False):
         if with_ref else ""
     )
     if portrait:
-        return (f"{ref_note}{m['portrait']} {m['units'][unit]} {realm_text(realm)} Art style: {m['style']} No text, no border.")
+        return (f"{ref_note}{m['portrait']} {m['units'][unit]} {realm_text(realm)} {m['realms'][realm].get('scene','')} {m['portrait_style']} No text, no border, no watermark.")
     if with_master:
         return (f"{ref_note}{m['reskin']} {realm_text(realm)} {m['background']}")
     return (
