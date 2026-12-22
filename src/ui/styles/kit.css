@@ -20,6 +20,8 @@
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.45;
+  container-type: inline-size;
+  container-name: shell;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
