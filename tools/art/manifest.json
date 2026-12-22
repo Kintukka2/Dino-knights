@@ -1,0 +1,116 @@
+{
+  "model": "gemini-3-pro-image",
+  "style": "Vintage 1970s-80s fantasy book-cover oil painting: thick impasto, visible bristle and palette-knife strokes, soft smudged painterly edges, rough canvas grain, muted dusty earthy palette with small touches of saturated heraldic colour, hazy atmosphere, naturalistic and weathered. Never clean digital concept art, never airbrushed, never glossy, never cartoon.",
+  "negative": "There must be NO text, NO lettering, NO signature, NO artist name, NO monogram, NO watermark and NO border anywhere in the image, including the corners and edges.",
+  "key": "The background must be one perfectly flat, saturated, pure magenta colour (#FF00FF) filling the entire image edge to edge. Do NOT paint any glow, halo, vignette, haze, paper texture, soft light, cast shadow, ground or scenery around the subject: the subject sits directly against flat magenta with a crisp edge. No part of the subject may be magenta or pink.",
+  "assets": {
+    "terrain/grass": {
+      "aspect": "1:1",
+      "mode": "seamless",
+      "size": 512,
+      "prompt": "Top-down orthographic view of a meadow ground texture: short wind-bent grass in several greens with dry golden tufts, tiny clover and a few small pebbles. Flat even lighting, no cast shadows, no horizon, no perspective, no large objects, uniform detail across the whole frame so it can tile."
+    },
+    "terrain/dirt": {
+      "aspect": "1:1",
+      "mode": "seamless",
+      "size": 512,
+      "prompt": "Top-down orthographic view of packed dry earth: ochre and umber soil with fine cracks, scattered pebbles and faint cart-rut hints. Flat even lighting, no cast shadows, no horizon, no perspective, no large objects, uniform detail across the whole frame so it can tile."
+    },
+    "terrain/rock": {
+      "aspect": "1:1",
+      "mode": "seamless",
+      "size": 512,
+      "prompt": "Top-down orthographic view of weathered cliff rock: grey-brown stone with strata, deep cracks, chipped edges and patches of lichen. Flat even lighting, no cast shadows, no horizon, no perspective, no large objects, uniform detail across the whole frame so it can tile."
+    },
+    "terrain/water": {
+      "aspect": "1:1",
+      "mode": "seamless",
+      "size": 512,
+      "prompt": "Top-down orthographic view of deep murky blue-green water: soft rolling ripples, faint light caustics and slow current streaks. Flat even lighting, no shore, no objects, no horizon, no perspective, uniform detail across the whole frame so it can tile."
+    },
+    "decor/tree_pine": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 320,
+      "prompt": "A single tall pine tree seen from a three-quarter top-down game camera angle: dense layered dark-green boughs, a little trunk visible at the base, lit from the upper left. Isolated subject centred with empty margin on all sides."
+    },
+    "decor/tree_oak": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 320,
+      "prompt": "A single broad oak tree seen from a three-quarter top-down game camera angle: round layered canopy in mixed greens with golden highlights, thick trunk base visible, lit from the upper left. Isolated subject centred with empty margin on all sides."
+    },
+    "decor/bush": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 192,
+      "prompt": "A single low flowering shrub seen from a three-quarter top-down game camera angle: dense leaves with a few small pale flowers, lit from the upper left. Isolated subject centred with empty margin on all sides."
+    },
+    "decor/rock": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 224,
+      "prompt": "A cluster of three mossy grey boulders seen from a three-quarter top-down game camera angle, lit from the upper left, with a little grass at their base. Isolated subject centred with empty margin on all sides."
+    },
+    "decor/reeds": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 192,
+      "prompt": "A clump of tall cattail reeds and marsh grass seen from a three-quarter top-down game camera angle, brown seed heads, lit from the upper left. Isolated subject centred with empty margin on all sides."
+    },
+    "decor/bones": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 256,
+      "prompt": "The weathered fossil ribcage and skull of a gigantic dinosaur half-buried in the earth, seen from a three-quarter top-down game camera angle, bleached ivory bones with cracks, lit from the upper left. Isolated subject centred with empty margin on all sides."
+    },
+    "ui/keyart": {
+      "aspect": "16:9",
+      "mode": "scene",
+      "size": 1920,
+      "prompt": "Wide cinematic fantasy painting at dawn: in the centre distance a colossal brachiosaurus carries a stone fortress on its back above a misty valley. From the left a column of knights in royal blue and silver ride tyrannosaurs and allosaurs, from the right a horde in crimson and blackened iron ride raptors and a spiked triceratops, and in the foreground reeds a few teal-cloaked swamp riders on a plesiosaur and a spinosaurus. Towering golden clouds, long shadows, low dramatic camera. Leave the top third of the sky calm and open."
+    },
+    "ui/crest_crown": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 256,
+      "prompt": "A heraldic shield emblem in painted metal: royal blue field with a silver border, a golden crown above two crossed lances, gold filigree. Centred, front view."
+    },
+    "ui/crest_horde": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 256,
+      "prompt": "A heraldic shield emblem in painted metal: blackened iron with rusted rivets and a crimson field, a horned skull above two crossed cleavers. Centred, front view."
+    },
+    "ui/crest_marsh": {
+      "aspect": "1:1",
+      "mode": "key",
+      "size": 256,
+      "prompt": "A heraldic shield emblem in painted metal: teal field with a verdigris bronze border, a coiled river serpent with a fang inside a wreath of reeds. Centred, front view."
+    },
+    "ui/mission1": {
+      "aspect": "16:9",
+      "mode": "scene",
+      "size": 1600,
+      "prompt": "A lone brachiosaurus carrying a small timber outpost with a blue banner walks across a green meadow towards a river at dawn, a few mounted knights in blue and silver trailing behind, soft mist, peaceful and hopeful mood."
+    },
+    "ui/mission2": {
+      "aspect": "16:9",
+      "mode": "scene",
+      "size": 1600,
+      "prompt": "At dusk a Horde raiding party on raptors and a tyrannosaur in crimson and blackened iron overlook a smoking enemy timber outpost in a valley, red banners streaming, embers in the air, tense mood.",
+      "crop": [
+        0.03,
+        0.02,
+        0.08,
+        0.08
+      ]
+    },
+    "ui/mission3": {
+      "aspect": "16:9",
+      "mode": "scene",
+      "size": 1600,
+      "prompt": "Marsh Lords on plesiosaurs and spinosaurs emerge from misty cypress swamp at night by torchlight towards a stone fortress on a brachiosaurus, teal banners, green lantern glow, ominous mood."
+    }
+  }
+}

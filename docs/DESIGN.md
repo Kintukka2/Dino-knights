@@ -1,0 +1,95 @@
+# Dino Knights: game design
+
+## Pillars
+
+1. **Plant your base.** You begin with one Siege Corps Brachiosaurus. Where you plant it, and when you pick it up
+   and move it, is the opening game.
+2. **Capture over destroy.** Shade Agents can flip a planted base; a flipped base keeps its tier and changes sides.
+3. **Three layers.** Land, water (amphibious units) and air, each with its own movement and targeting rules.
+4. **One roster, three realms.** The same ten units, played differently by realm perks.
+5. **Gritty, painted world.** Vintage oil-painting fantasy art, a quiet war-table interface.
+
+## Rules that matter
+
+**Bases.** Planting takes 3 seconds and needs a 3x3 patch of open grass, at least 7 tiles from any other base. A planted
+base blocks ground movement, harvests every resource node inside its build radius once per second, trains units,
+and shoots enemies in range (air included). Packing up takes 3 seconds and needs an empty queue. You may field at
+most three Siege Corps. Lose your last one and you are eliminated; your remaining units fall with it.
+
+| Tier | Upgrade cost | Time | Radius | Income/node | Pop cap | Defence | New units start |
+|---|---|---|---|---|---|---|---|
+| Outpost | | | 6 | 2/s | 12 | 10 pierce, range 5 | normal |
+| Keep | 200 feed, 150 iron | 15 s | 8 | 3/s | 20 | 18 pierce, range 6 | normal |
+| Fortress | 400 feed, 350 iron | 25 s | 10 | 4/s | 30 | 28 blast, range 7 | +10% health |
+| Citadel | 800 feed, 700 iron | 40 s | 12 | 6/s | 40 | 40 blast, range 8 | +20% health, +10% damage |
+
+Numbers live in `src/data/defs.ts` and are the source of truth; the codex reads them.
+
+**Economy.** Two resources, feed and iron. A planted base also forages 1 of each per second, so a game cannot freeze when the nodes run dry. Nodes hold 2,000 to 5,000 and run dry, so a base's home nodes last about
+ten minutes at the Keep tier. That is the pressure to expand. Guarded nodes (neutral warbands) pay more and
+hold more.
+
+**Population.** Every unit has a pop cost; queued units count. Each planted base adds its tier's cap, to a hard 100.
+
+**Combat.** Every attack has a damage type (slash, pierce, crush, blast) and every unit an armor type (light, medium,
+heavy, structure). A matrix of multipliers decides the result. Ranged shots travel, so they can miss a target that
+dies first, and blast shells splash with falloff. Units auto-acquire enemies they can see; a move order ignores enemies,
+an attack-move fights through them. Melee units cannot hit flyers.
+
+**Fog of war.** Each unit and base has a sight radius. Tiles are unseen, explored (remembered, dimmed) or visible. You
+cannot target what you cannot see. Cloaked Shade Agents are seen only within 2.5 tiles.
+
+**Neutral warbands.** Mercenary groups in the third realm's colours tether to resource camps. They ignore you until you
+come within their aggro range, chase a short way, return home, and pay a bounty when destroyed.
+
+## Realms
+
+| Realm | Feel | Perks |
+|---|---|---|
+| The Crown | Walls first. Then the war. | Bases +20% health, defences +15% damage. Units train 10% slower |
+| The Horde | Take it before they finish building it. | Units train 30% faster and cost 10% less, kills return 20% of the victim's cost as feed. Bases -10% health |
+| The Marsh Lords | The water is a road. Theirs is not. | Land units wade through water at 70% speed. Bases harvest 30% more, units cost 5% less |
+
+## Units
+
+| Unit | Dinosaur | Role | Tier | Layer | Trait |
+|---|---|---|---|---|---|
+| Flanker | Raptor | Fast raider | Outpost | Land | Flank: +50% against a busy target |
+| Royal Guard | Allosaurus | Line defender | Outpost | Land | Brace: -30% damage taken while still |
+| Tyrant Rider | Tyrannosaurus | Shock cavalry | Keep | Land | Charge: +80% first hit after a 3-tile run |
+| Shade Agents | Velociraptor | Infiltrator | Keep | Land | Cloak, and Capture |
+| Marsh Ranger | Plesiosaurus | Amphibious raider | Keep | Amphibious | Swimmer: +35% speed in water; hits flyers |
+| Powderback | Ankylosaurus | Mobile artillery | Keep | Land | Splash shells, 2.5-tile minimum range, no flyers |
+| Siege Corps | Brachiosaurus | Base carrier | Keep | Land | Plant, pack up |
+| Breacher | Triceratops | Wall breaker | Fortress | Land | Ram: +150% against planted bases |
+| River Reaper | Spinosaurus | Coastal heavy cavalry | Fortress | Amphibious | +25% damage in water |
+| Skyback | Pteranodon | Aerial scout | Fortress | Air | Sees 10 tiles, ignores terrain |
+
+## Modes
+
+- **Skirmish.** Choose both realms, difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
+  neutrals and a rich start.
+- **Campaign.** Three missions: First Roots (Crown, tutorial), The Raid (Horde, harass and capture), Citadel War (Marsh,
+  a full game).
+- **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
+
+## Architecture
+
+- **Simulation** (`src/sim`): fixed 20 Hz, integer milli-tile coordinates, seeded RNG, no `Math.random`, no trig that
+  feeds state (engines differ on `Math.sin`). `hashWorld` gives a state hash; tests assert equal seeds and commands give
+  equal hashes, and `Game` replays reproduce the original hash.
+- **Commands** are the only way to change the world. The sim validates ownership and rules, so neither the UI nor the AI
+  can cheat. Rejections carry a ready-to-show sentence.
+- **Events** (`src/sim/events.ts`) are presentation only: audio, particles, alerts. They are never hashed.
+- **Pathfinding**: A* over tiles, 8-way, no corner cutting, with a deterministic heap tiebreak, separate land,
+  amphibious and air layers, and planted bases as obstacles. Units steer apart with deterministic separation.
+- **Rendering**: PixiJS, reads sim state only, interpolates between ticks.
+- **Content** is data: `src/data/defs.ts` and the asset index built from `assets/`.
+
+## Known gaps
+
+- Separation keeps units from stacking, but there is no group flow-field: a big army squeezing through a one-tile gap
+  will jam for a moment.
+- No unit abilities beyond the passive traits.
+- No hotseat or network multiplayer, though the deterministic core is built for it.
+- Walk and run animation is procedural deformation of a single painted pose, not authored frames.

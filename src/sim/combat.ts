@@ -1,0 +1,277 @@
+import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
+import { MT, TICK_RATE } from './core';
+import { collisionRadius, distMT, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
+import { findPath } from './pathfinding';
+import { queryRadius, type Grid } from './spatial';
+import type { Entity, Order, World } from './types';
+import { isEntityVisibleTo } from './vision';
+
+/** Projectile speed in tiles per second, for flight time. */
+const PROJECTILE_SPEED = 14;
+const CLOAK_DELAY = 2 * TICK_RATE;
+/** Minimum distance between acquire radius and weapon range, tiles. */
+const ACQUIRE_BONUS = 1.5;
+const ACQUIRE_MIN = 5;
+const ALERT_GAP = 8 * TICK_RATE;
+
+const isEnemy = (world: World, a: number, b: number): boolean => a !== b && !(world.players[a]?.eliminated);
+
+export function alert(world: World, owner: number, kind: 'base-attacked' | 'unit-attacked' | 'base-captured' | 'enemy-spotted' | 'low-pop' | 'cant-afford' | 'under-capture', x: number, y: number): void {
+  if (world.players[owner]?.isNeutral) return;
+  const key = `${owner}:${kind}`;
+  const last = world.alertAt.get(key) ?? -9999;
+  if (world.tick - last < ALERT_GAP) return;
+  world.alertAt.set(key, world.tick);
+  world.events.push({ type: 'alert', owner, kind, x: x / MT, y: y / MT });
+}
+
+/** Can `attacker` ever hit `target` (armor and air rules only)? */
+export function canTarget(attacker: Entity, target: Entity): boolean {
+  const def = unitDef(attacker);
+  if (!def.attack && !(def.isCarrier && attacker.state === 'planted')) return false;
+  if (isAir(target)) {
+    if (def.isCarrier) return true;
+    return def.attack?.canHitAir === true;
+  }
+  return true;
+}
+
+/** Gap between the edges of two entities in milli-tiles (can be negative when overlapping). */
+export function edgeGap(a: Entity, b: Entity): number {
+  return distMT(a, b) - Math.round((collisionRadius(a) + collisionRadius(b)) * MT);
+}
+
+function attackProfile(world: World, e: Entity): { damage: number; damageType: DamageType; range: number; cooldown: number; minRange: number; splash: number; canHitAir: boolean } | null {
+  const def = unitDef(e);
+  if (def.isCarrier) {
+    if (e.state !== 'planted') return null;
+    const tier = BASE_TIERS[e.tier - 1];
+    if (!tier) return null;
+    const d = tier.defense;
+    return {
+      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult), damageType: d.damageType, range: d.range,
+      cooldown: d.cooldown, minRange: 0, splash: d.splash ?? 0, canHitAir: true,
+    };
+  }
+  if (!def.attack) return null;
+  const a = def.attack;
+  return { damage: a.damage, damageType: a.damageType, range: a.range, cooldown: a.cooldown, minRange: a.minRange ?? 0, splash: a.splash ?? 0, canHitAir: a.canHitAir };
+}
+
+/** Final damage of one hit, applying armor matrix, veteran bonus and traits. */
+export function computeDamage(world: World, attacker: Entity, target: Entity, base: number, dtype: DamageType): number {
+  const adef = unitDef(attacker);
+  const tdef = unitDef(target);
+  let dmg = base * (1 + attacker.vet.damage) * DAMAGE_MATRIX[dtype][tdef.armor];
+  // Flank: busy targets are exposed.
+  if (adef.id === 'flanker' && target.target !== 0 && target.target !== attacker.id) dmg *= 1.5;
+  // Charge: a long run-up before the first hit.
+  if (adef.id === 'tyrant_rider' && attacker.runUp >= 3 * MT) dmg *= 1.8;
+  // Ram: planted bases take heavy damage from Breachers.
+  if (adef.id === 'breacher' && isStructure(target)) dmg *= 2.5;
+  // River assault: stronger in water.
+  if (adef.id === 'river_reaper' && inWater(world, attacker)) dmg *= 1.25;
+  // Brace: Royal Guard standing still takes less.
+  if (tdef.id === 'royal_guard' && target.stillTicks >= 10) dmg *= 0.7;
+  return Math.max(1, Math.round(dmg));
+}
+
+export function damageEntity(world: World, target: Entity, amount: number, attackerId: number, attackerOwner: number): void {
+  if (!world.entities.has(target.id)) return;
+  target.hp -= amount;
+  target.hitFlash = 3;
+  target.lastCombatTick = world.tick;
+  const killed = target.hp <= 0;
+  const structure = isStructure(target);
+  world.events.push({ type: 'hit', target: target.id, owner: target.owner, x: target.x / MT, y: target.y / MT, amount, killed, structure });
+  if (target.owner !== attackerOwner) {
+    if (unitDef(target).isCarrier) alert(world, target.owner, 'base-attacked', target.x, target.y);
+    else alert(world, target.owner, 'unit-attacked', target.x, target.y);
+  }
+  if (killed) killEntity(world, target, attackerOwner);
+  void attackerId;
+}
+
+export function killEntity(world: World, victim: Entity, killerOwner: number): void {
+  if (!world.entities.has(victim.id)) return;
+  const def = unitDef(victim);
+  const structure = isStructure(victim);
+  if (structure) setFootprint(world, victim, false);
+  world.entities.delete(victim.id);
+  world.events.push({ type: 'death', id: victim.id, defId: victim.defId, owner: victim.owner, x: victim.x / MT, y: victim.y / MT, structure });
+  const vp = world.players[victim.owner];
+  if (vp) vp.stats.unitsLost++;
+  const kp = killerOwner >= 0 ? world.players[killerOwner] : undefined;
+  if (!kp || killerOwner === victim.owner) return;
+  if (structure) kp.stats.structuresDestroyed++;
+  else kp.stats.unitsKilled++;
+  const worth = def.cost.feed + def.cost.iron;
+  let feed = 0;
+  let iron = 0;
+  if (vp?.isNeutral) {
+    // Defeating a warband pays out.
+    feed = Math.round(def.cost.feed * 0.6);
+    iron = Math.round(def.cost.iron * 0.6);
+  } else if (!kp.isNeutral) {
+    feed = Math.round(worth * REALMS[kp.realm].plunder);
+  }
+  if (feed > 0 || iron > 0) {
+    kp.feed += feed;
+    kp.iron += iron;
+    world.events.push({ type: 'bounty', owner: killerOwner, feed, iron, x: victim.x / MT, y: victim.y / MT });
+  }
+}
+
+/** Nearest valid enemy inside `radius` milli-tiles of (cx, cy), measured for entity `e`. */
+function acquire(world: World, grid: Grid, e: Entity, cx: number, cy: number, radius: number, minRange: number): Entity | null {
+  let best: Entity | null = null;
+  let bestScore = Infinity;
+  queryRadius(world, grid, cx, cy, radius, (o) => {
+    if (!isEnemy(world, e.owner, o.owner)) return;
+    if (!canTarget(e, o)) return;
+    if (!isEntityVisibleTo(world, o, e.owner)) return;
+    const d = distMT(e, o);
+    if (minRange > 0 && d < minRange) return;
+    // Prefer things that shoot back over structures; ties resolve by lower id via strict <.
+    const score = d + (isStructure(o) ? 3 * MT : 0) + (unitDef(o).attack ? 0 : MT);
+    if (score < bestScore) {
+      bestScore = score;
+      best = o;
+    }
+  });
+  return best;
+}
+
+function setPathTo(world: World, e: Entity, x: number, y: number): void {
+  e.path = findPath(world.map, layerOf(world, e), e.x, e.y, x, y);
+  e.state = e.path.length > 0 ? 'moving' : 'idle';
+}
+
+function fire(world: World, e: Entity, t: Entity, prof: NonNullable<ReturnType<typeof attackProfile>>): void {
+  const damage = computeDamage(world, e, t, prof.damage, prof.damageType);
+  const ranged = prof.range > 2.2 || prof.splash > 0;
+  e.cooldown = Math.max(1, Math.round(prof.cooldown * TICK_RATE));
+  e.lastCombatTick = world.tick;
+  if (unitDef(e).id === 'tyrant_rider') e.runUp = 0;
+  e.facing = t.x >= e.x ? 1 : -1;
+  world.events.push({
+    type: 'attack', attacker: e.id, target: t.id, defId: e.defId, owner: e.owner,
+    x: e.x / MT, y: e.y / MT, tx: t.x / MT, ty: t.y / MT, ranged, splash: prof.splash > 0,
+  });
+  if (!ranged) {
+    damageEntity(world, t, damage, e.id, e.owner);
+    return;
+  }
+  const dist = distMT(e, t) / MT;
+  const flight = Math.max(1, Math.round((dist / PROJECTILE_SPEED) * TICK_RATE));
+  world.pending.push({
+    tick: world.tick + flight, attacker: e.id, owner: e.owner, target: t.id, x: t.x, y: t.y,
+    damage, damageType: prof.damageType, splash: Math.round(prof.splash * MT), canHitAir: prof.canHitAir,
+  });
+}
+
+/** Resolve shots that land this tick. */
+export function stepPending(world: World): void {
+  if (world.pending.length === 0) return;
+  const due = world.pending.filter((p) => p.tick <= world.tick);
+  if (due.length === 0) return;
+  world.pending = world.pending.filter((p) => p.tick > world.tick);
+  for (const p of due) {
+    const target = world.entities.get(p.target);
+    const centre = target ?? undefined;
+    const ix = centre ? centre.x : p.x;
+    const iy = centre ? centre.y : p.y;
+    if (p.splash > 0) {
+      const hits: Entity[] = [];
+      for (const o of world.entities.values()) {
+        if (!isEnemy(world, p.owner, o.owner)) continue;
+        if (isAir(o) && !p.canHitAir) continue;
+        const d = distMT({ x: ix, y: iy }, o);
+        if (d <= p.splash) hits.push(o);
+      }
+      hits.sort((a, b) => a.id - b.id);
+      for (const o of hits) {
+        const d = distMT({ x: ix, y: iy }, o);
+        const falloff = 1 - 0.5 * (d / p.splash);
+        damageEntity(world, o, Math.max(1, Math.round(p.damage * falloff)), p.attacker, p.owner);
+      }
+    } else if (centre) {
+      damageEntity(world, centre, p.damage, p.attacker, p.owner);
+    }
+  }
+}
+
+/** Targeting, chasing and firing for one entity. Call in ascending id order. */
+export function stepCombat(world: World, grid: Grid, e: Entity): void {
+  const def = unitDef(e);
+  if (e.cooldown > 0) e.cooldown--;
+  if (e.hitFlash > 0) e.hitFlash--;
+  const prof = attackProfile(world, e);
+
+  // Shade Agents are cloaked while out of combat.
+  e.cloaked = def.id === 'shade_agent' && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
+
+  if (!prof) {
+    e.target = 0;
+    return;
+  }
+  const isBase = def.isCarrier === true;
+  const order: Order = e.order;
+  if (order.type === 'capture') return;
+
+  // --- pick or keep a target ---
+  let target: Entity | undefined = e.target ? world.entities.get(e.target) : undefined;
+  if (target && (!isEnemy(world, e.owner, target.owner) || !canTarget(e, target) || !isEntityVisibleTo(world, target, e.owner))) target = undefined;
+
+  if (order.type === 'attack') {
+    target = order.target ? world.entities.get(order.target) : undefined;
+    if (!target || !canTarget(e, target) || !isEntityVisibleTo(world, target, e.owner)) {
+      e.order = { type: 'none' };
+      e.path = [];
+      e.state = e.state === 'moving' ? 'idle' : e.state;
+      target = undefined;
+    }
+  } else if (order.type === 'move') {
+    e.target = 0;
+    return;
+  } else if (!isBase || e.state === 'planted') {
+    const acquireR = isBase
+      ? prof.range * MT
+      : Math.max(def.attack ? (def.attack.range + ACQUIRE_BONUS) * MT : 0, ACQUIRE_MIN * MT);
+    const leash = e.home ? 9 * MT : Infinity;
+    const origin = e.home ?? { x: e.x, y: e.y };
+    if (target && distMT(e, target) > acquireR * 1.4) target = undefined;
+    if (e.home && target && distMT(origin, target) > leash) target = undefined;
+    if (!target) {
+      const found = acquire(world, grid, e, origin.x, origin.y, e.home ? 7 * MT : acquireR, prof.minRange * MT);
+      target = found ?? undefined;
+    }
+  }
+  e.target = target ? target.id : 0;
+
+  if (!target) {
+    if (order.type === 'attackMove' && order.x !== undefined && order.y !== undefined && e.state === 'idle' && !isBase) {
+      if (distMT(e, { x: order.x, y: order.y }) < MT) e.order = { type: 'none' };
+      else if (world.tick % 10 === e.id % 10) setPathTo(world, e, order.x, order.y);
+    }
+    return;
+  }
+
+  // --- engage ---
+  const gap = edgeGap(e, target);
+  const range = Math.round(prof.range * MT);
+  const minRange = Math.round(prof.minRange * MT);
+  const inRange = gap <= range && (minRange === 0 || distMT(e, target) >= minRange);
+  if (inRange) {
+    if (e.state === 'moving' && !isBase) {
+      e.path = [];
+      e.state = 'idle';
+    }
+    e.facing = target.x >= e.x ? 1 : -1;
+    if (e.cooldown <= 0) fire(world, e, target, prof);
+  } else if (!isBase && e.state !== 'planting' && e.state !== 'unplanting') {
+    const tooClose = minRange > 0 && distMT(e, target) < minRange;
+    if (tooClose) return; // artillery holds; it cannot fire this close
+    if (e.state !== 'moving' || world.tick % 8 === e.id % 8) setPathTo(world, e, target.x, target.y);
+  }
+}

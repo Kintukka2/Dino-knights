@@ -1,0 +1,175 @@
+import { MAX_POP, REALMS, START_RESOURCES, UNITS, type Realm } from '../data/defs';
+import type { PlayerStats } from '../app/config';
+import { Hasher, Rng, TICK_RATE } from './core';
+import { stepCapture } from './capture';
+import { stepCombat, stepPending, killEntity } from './combat';
+import { applyCommand } from './commands';
+import { carriersOf, setFootprint, unitDef } from './entities';
+import { generateMap } from './map';
+import { applySeparation, stepMovement } from './movement';
+import { stepNeutral, spawnCamps } from './neutrals';
+import { refreshPopulation, stepEconomy, stepProduction } from './production';
+import { buildGrid } from './spatial';
+import type { Command, CommandResult, Entity, Player, World } from './types';
+import { updateVision } from './vision';
+import { MT } from './core';
+
+export type { Command, CommandResult, Entity, EntityState, Order, Player, World } from './types';
+export { applyCommand } from './commands';
+export { createEntity, spawn, carriersOf } from './entities';
+export { canAfford, canTrain, trainCost, trainTicks, popUsed, popCapOf } from './production';
+export { isEntityVisibleTo } from './vision';
+
+export const emptyStats = (): PlayerStats => ({
+  unitsTrained: 0, unitsLost: 0, unitsKilled: 0, structuresDestroyed: 0, basesCaptured: 0, feedGathered: 0, ironGathered: 0, peakPopulation: 0,
+});
+
+export interface WorldOptions {
+  seed: number;
+  size?: number;
+  /** [player, enemy] */
+  realms: [Realm, Realm];
+  /** realm whose art the neutral warbands use; null for no neutrals */
+  neutralRealm?: Realm | null;
+  fog?: boolean;
+  resources?: 'standard' | 'rich';
+}
+
+/** The third realm, so warbands look different from both armies. */
+export function thirdRealm(a: Realm, b: Realm): Realm {
+  const order: Realm[] = ['horde', 'marsh', 'crown'];
+  return order.find((r) => r !== a && r !== b) ?? 'horde';
+}
+
+export function createWorld(opts: WorldOptions): World {
+  const map = generateMap(opts.seed, opts.size ?? 64);
+  const res = START_RESOURCES[opts.resources ?? 'standard'];
+  const players: Player[] = opts.realms.map((realm, id) => ({
+    id, realm, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
+  }));
+  let neutral = -1;
+  if (opts.neutralRealm) {
+    neutral = players.length;
+    players.push({ id: neutral, realm: opts.neutralRealm, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
+  }
+  const world: World = {
+    seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
+    vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+  };
+  if (neutral >= 0) spawnCamps(world, neutral);
+  return world;
+}
+
+function eliminate(world: World, p: Player): void {
+  p.eliminated = true;
+  for (const id of [...world.entities.keys()].sort((a, b) => a - b)) {
+    const e = world.entities.get(id);
+    if (e && e.owner === p.id) killEntity(world, e, -1);
+  }
+  world.events.push({ type: 'eliminated', player: p.id });
+}
+
+function checkElimination(world: World): void {
+  for (const p of world.players) {
+    if (p.isNeutral) continue;
+    const resigned = p.eliminated && [...world.entities.values()].some((e) => e.owner === p.id);
+    if (resigned) eliminate(world, p);
+    else if (!p.eliminated && carriersOf(world, p.id).length === 0) eliminate(world, p);
+  }
+  const alive = world.players.filter((p) => !p.isNeutral && !p.eliminated);
+  if (!world.over && alive.length <= 1) {
+    world.over = true;
+    world.winner = alive[0]?.id ?? -1;
+    world.overReason = world.players.some((p) => p.resigned) ? 'resign' : 'elimination';
+    world.events.push({ type: 'gameOver', winner: world.winner, reason: world.overReason });
+  }
+}
+
+/** Advance the simulation by exactly one tick. Commands are applied first, in order. */
+export function step(world: World, commands: Command[] = []): CommandResult[] {
+  if (world.over) return commands.map(() => ({ ok: false, reason: 'The game is over.' }));
+  world.events.length = 0;
+  const results = commands.map((c) => applyCommand(world, c));
+  const ids = (): number[] => [...world.entities.keys()].sort((a, b) => a - b);
+
+  const grid = buildGrid(world);
+  for (const id of ids()) {
+    const e = world.entities.get(id);
+    if (!e) continue;
+    if (e.home) stepNeutral(world, e);
+    stepCombat(world, grid, e);
+  }
+  stepCapture(world);
+  for (const id of ids()) {
+    const e = world.entities.get(id);
+    if (!e) continue;
+    stepMovement(world, e);
+    if (e.state === 'planting' || e.state === 'unplanting') {
+      e.timer--;
+      if (e.timer <= 0) {
+        if (e.state === 'planting') {
+          e.state = 'planted';
+          world.events.push({ type: 'planted', id: e.id, owner: e.owner, x: e.x / MT, y: e.y / MT, tier: e.tier });
+        } else {
+          e.state = 'idle';
+          setFootprint(world, e, false);
+        }
+      }
+    }
+    if (unitDef(e).isCarrier) stepProduction(world, e);
+  }
+  stepPending(world);
+  applySeparation(world, buildGrid(world));
+  if (world.tick % TICK_RATE === 0) stepEconomy(world);
+  if (world.tick % 4 === 0) updateVision(world);
+  refreshPopulation(world);
+  checkElimination(world);
+  world.tick++;
+  return results;
+}
+
+/** Hash of all simulation state. Equal hashes mean equal worlds. */
+export function hashWorld(world: World): number {
+  const h = new Hasher();
+  h.add(world.tick);
+  h.add(world.rng.state);
+  h.add(world.over ? 1 : 0);
+  h.add(world.winner);
+  for (const p of world.players) {
+    h.add(p.feed);
+    h.add(p.iron);
+    h.add(p.pop);
+    h.add(p.eliminated ? 1 : 0);
+  }
+  for (const n of world.map.nodes) h.add(n.amount);
+  for (const q of world.pending) {
+    h.add(q.tick);
+    h.add(q.target);
+    h.add(q.damage);
+  }
+  const states = ['idle', 'moving', 'planting', 'planted', 'unplanting'];
+  const orders = ['none', 'move', 'attackMove', 'attack', 'capture'];
+  for (const id of [...world.entities.keys()].sort((a, b) => a - b)) {
+    const e = world.entities.get(id) as Entity;
+    h.add(e.id);
+    h.add(e.owner);
+    h.add(e.x);
+    h.add(e.y);
+    h.add(e.hp);
+    h.add(e.tier);
+    h.add(e.timer);
+    h.add(e.cooldown);
+    h.add(e.target);
+    h.add(e.captureProgress);
+    h.add(e.upgrading ? 1 : 0);
+    h.add(e.path.length);
+    h.add(states.indexOf(e.state));
+    h.add(orders.indexOf(e.order.type));
+    h.add(e.queue.length);
+    for (const q of e.queue) h.add(q.remaining);
+  }
+  return h.digest();
+}
+
+export { MAX_POP, REALMS, UNITS };

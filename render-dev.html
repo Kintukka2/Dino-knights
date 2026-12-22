@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dino Knights render harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #11160c; color: #ecdfbd; font: 12px ui-monospace, monospace; }
+      canvas { display: block; }
+      #dev { position: fixed; top: 8px; left: 8px; max-width: 460px; padding: 8px; background: #17120acc; border: 1px solid #4a3822; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+      #dev button { font: inherit; color: #ecdfbd; background: #261d10; border: 1px solid #7a5f35; padding: 3px 7px; cursor: pointer; }
+      #dev button:hover { background: #3a2c18; }
+      #dev label { display: flex; align-items: center; gap: 4px; margin-right: 8px; }
+      #stats { position: fixed; right: 8px; top: 8px; padding: 6px 8px; background: #17120acc; border: 1px solid #4a3822; white-space: pre; }
+      body.hide-ui #dev, body.hide-ui #stats { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="dev"></div>
+    <div id="stats"></div>
+    <script type="module" src="/src/render/dev/main.ts"></script>
+  </body>
+</html>

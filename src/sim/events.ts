@@ -1,0 +1,27 @@
+// Events the simulation emits for presentation (audio, particles, alerts, HUD).
+// Events are NOT part of simulation state and are never hashed. The sim pushes them onto
+// `world.events` during a tick; Game drains the array after each tick and hands it to listeners.
+// Positions are in tiles (floats), owners are player ids. -1 is "nobody".
+
+export type SimEvent =
+  | { type: 'attack'; attacker: number; target: number; defId: string; owner: number; x: number; y: number; tx: number; ty: number; ranged: boolean; splash: boolean }
+  | { type: 'hit'; target: number; owner: number; x: number; y: number; amount: number; killed: boolean; structure: boolean }
+  | { type: 'death'; id: number; defId: string; owner: number; x: number; y: number; structure: boolean }
+  | { type: 'plantStart'; id: number; owner: number; x: number; y: number }
+  | { type: 'planted'; id: number; owner: number; x: number; y: number; tier: number }
+  | { type: 'unplantStart'; id: number; owner: number; x: number; y: number }
+  | { type: 'upgradeStart'; id: number; owner: number; tier: number }
+  | { type: 'upgraded'; id: number; owner: number; x: number; y: number; tier: number }
+  | { type: 'trained'; id: number; baseId: number; defId: string; owner: number; x: number; y: number }
+  | { type: 'queued'; baseId: number; defId: string; owner: number }
+  | { type: 'captureStart'; target: number; owner: number; x: number; y: number }
+  | { type: 'captured'; target: number; from: number; to: number; x: number; y: number }
+  | { type: 'harvest'; owner: number; kind: 'feed' | 'iron'; amount: number; x: number; y: number }
+  | { type: 'nodeDepleted'; x: number; y: number; kind: 'feed' | 'iron' }
+  | { type: 'bounty'; owner: number; feed: number; iron: number; x: number; y: number }
+  | { type: 'alert'; owner: number; kind: 'base-attacked' | 'unit-attacked' | 'base-captured' | 'enemy-spotted' | 'low-pop' | 'cant-afford' | 'under-capture'; x: number; y: number }
+  | { type: 'command'; owner: number; kind: 'move' | 'attackMove' | 'attack' | 'capture' | 'rally'; x: number; y: number; ids: number[] }
+  | { type: 'eliminated'; player: number }
+  | { type: 'gameOver'; winner: number; reason: 'elimination' | 'objective' | 'resign' };
+
+export type SimEventType = SimEvent['type'];

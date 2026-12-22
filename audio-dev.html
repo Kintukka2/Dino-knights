@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dino Knights audio bench</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 20px 24px 60px; background: #14120f; color: #e8dcc4; font: 14px/1.4 'Crimson Pro', Georgia, serif; }
+  h1 { font: 600 20px Cinzel, Georgia, serif; letter-spacing: .06em; margin: 0 0 4px; }
+  h2 { font: 600 13px Cinzel, Georgia, serif; letter-spacing: .1em; text-transform: uppercase; color: #c9a45c; margin: 22px 0 8px; border-bottom: 1px solid #3a3326; padding-bottom: 4px; }
+  p { margin: 0 0 8px; color: #a99d84; }
+  button { background: #2a251c; color: #e8dcc4; border: 1px solid #4a4130; border-radius: 3px; padding: 5px 10px; margin: 0 6px 6px 0; cursor: pointer; font: inherit; }
+  button:hover { background: #3a3326; border-color: #c9a45c; }
+  button.on { background: #6b4f1d; border-color: #e0b765; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; }
+  label { display: inline-flex; align-items: center; gap: 8px; margin-right: 18px; }
+  #meter { width: 320px; height: 16px; background: #0c0b09; border: 1px solid #3a3326; position: relative; }
+  #meterbar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4a8f4a, #c9a45c 70%, #b23a2a); width: 0; }
+  #peak { margin-left: 10px; font-family: 'Fira Code', monospace; font-size: 12px; }
+  select { background: #2a251c; color: inherit; border: 1px solid #4a4130; padding: 4px; }
+  pre { background: #0c0b09; padding: 8px; max-height: 220px; overflow: auto; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Dino Knights audio bench</h1>
+<p>Click anything to unlock audio. Every sound is synthesised live.</p>
+<div class="row"><div id="meter"><div id="meterbar"></div></div><span id="peak">-inf dBFS</span></div>
+
+<h2>Volumes</h2>
+<div id="vols" class="row"></div>
+
+<h2>UI sounds</h2><div id="ui"></div>
+<h2>Unit voices</h2>
+<div class="row"><label>kind <select id="vkind"><option>select</option><option>order</option><option>attack</option></select></label></div>
+<div id="voices"></div>
+<h2>Sim events (synthetic)</h2><div id="events"></div>
+<div class="row"><button id="storm">Stress: 60 hit/attack events at once</button><button id="baseAlertSpam">Spam base-attacked x10</button></div>
+<h2>Music</h2>
+<div class="row"><label>realm <select id="realm"><option>crown</option><option>horde</option><option>marsh</option></select></label></div>
+<div id="music"></div>
+<h2>Ambient</h2><div id="ambient"></div>
+<h2>Offline measurement</h2>
+<div class="row"><button id="measure">Render all and measure (peak / RMS)</button></div>
+<pre id="log"></pre>
+<script type="module" src="/src/audio/dev/main.ts"></script>
+</body>
+</html>

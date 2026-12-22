@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dino Knights</title>
+    <meta name="claude:search" content="A playable real-time strategy game in the style of Command and Conquer, with dinosaur-mounted knights. Plant a huge brachiosaur fortress as your base, harvest resources, upgrade it from Outpost to Citadel, train dinosaur riders and capture the enemy's base. Three playable realms (Crown, Horde, Marsh Lords), a computer opponent with three difficulties, a three-mission campaign, fog of war, a minimap, replays and a unit codex. Painted vintage fantasy art. Also called a dino RTS or dinosaur knights game." />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0b07; color: #ecdfbd; }
+      body { font-family: 'Crimson Pro', Georgia, 'Times New Roman', serif; user-select: none; -webkit-user-select: none; }
+      #game-root { position: fixed; inset: 0; }
+      #game-root canvas { display: block; }
+      #hud-root { position: fixed; inset: 0; pointer-events: none; }
+      #ui-root { position: fixed; inset: 0; pointer-events: none; }
+      #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #0e0b07; color: #b3a37f;
+        font: 600 13px/1 'Cinzel', Georgia, serif; letter-spacing: .24em; text-transform: uppercase; z-index: 100; transition: opacity .4s; }
+      #boot.gone { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="game-root"></div>
+    <div id="hud-root"></div>
+    <div id="ui-root"></div>
+    <div id="boot">Loading</div>
+    <noscript>Dino Knights needs JavaScript.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
