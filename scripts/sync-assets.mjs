@@ -72,7 +72,43 @@ for (const byRealm of Object.values(index.portraits)) {
   for (const file of Object.values(byRealm)) copyFileSync(join(portraitsSrc, file), join(publicDir, 'portraits', file));
 }
 
+// Painted art (terrain textures, decorations, UI art) and audio: copied as-is, indexed by folder and file name.
+//   assets/art/<group>/<name>.(png|jpg|webp) -> public/art/<group>/<name>.<ext>, indexed art[group][name] = 'art/<group>/<file>'
+//   assets/audio/**/*.(mp3|wav)              -> public/audio/**,                 indexed audio[<path-without-ext>] = 'audio/<path>'
+import { statSync, cpSync } from 'node:fs';
+const artSrc = join(root, 'assets/art');
+const audioSrc = join(root, 'assets/audio');
+const art = {};
+rmSync(join(publicDir, 'art'), { recursive: true, force: true });
+rmSync(join(publicDir, 'audio'), { recursive: true, force: true });
+if (existsSync(artSrc)) {
+  for (const group of readdirSync(artSrc)) {
+    const gdir = join(artSrc, group);
+    if (!statSync(gdir).isDirectory()) continue;
+    for (const file of readdirSync(gdir)) {
+      if (!/\.(png|jpe?g|webp)$/i.test(file)) continue;
+      mkdirSync(join(publicDir, 'art', group), { recursive: true });
+      copyFileSync(join(gdir, file), join(publicDir, 'art', group, file));
+      ((art[group] ??= {})[file.replace(/\.[^.]+$/, '')] = `art/${group}/${file}`);
+    }
+  }
+}
+const audio = {};
+if (existsSync(audioSrc)) {
+  cpSync(audioSrc, join(publicDir, 'audio'), { recursive: true });
+  const walk = (dir, rel = '') => {
+    for (const f of readdirSync(join(audioSrc, dir))) {
+      const r = rel ? `${rel}/${f}` : f;
+      if (statSync(join(audioSrc, r)).isDirectory()) walk(r, r);
+      else if (/\.(mp3|wav)$/i.test(f)) audio[r.replace(/\.[^.]+$/, '')] = `audio/${r}`;
+    }
+  };
+  walk('');
+}
+
 mkdirSync(join(root, 'src/data'), { recursive: true });
 writeFileSync(join(root, 'src/data/assetIndex.json'), JSON.stringify(index, null, 2) + '\n');
+writeFileSync(join(root, 'src/data/artIndex.json'), JSON.stringify({ terrain: {}, decor: {}, ui: {}, ...art }, null, 2) + '\n');
+writeFileSync(join(root, 'src/data/audioIndex.json'), JSON.stringify(audio, null, 2) + '\n');
 const unitCount = Object.keys(index.units).length;
 console.log(`assets: ${unitCount} units, ${Object.keys(index.tiers).length} realms of base tiers, ${copied.size} sprites, ${Object.keys(index.portraits).length} portrait units`);

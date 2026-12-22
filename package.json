@@ -17,6 +17,11 @@
     "pretest": "npm run assets:sync"
   },
   "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/crimson-pro": "^5.3.1",
+    "@fontsource/fira-code": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "bootstrap-icons": "^1.13.2",
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {

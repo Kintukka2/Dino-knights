@@ -6,3 +6,7 @@ __pycache__/
 public/sprites/
 public/portraits/
 src/data/assetIndex.json
+public/art/
+public/audio/
+src/data/artIndex.json
+src/data/audioIndex.json
