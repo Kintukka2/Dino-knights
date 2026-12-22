@@ -20,8 +20,7 @@ import { toTiles } from './sim/core';
 import { thirdRealm } from './sim/world';
 import { settings } from './ui/kit';
 import { mountShell, type Shell, type ShellServices } from './ui/app-shell';
-import { mountHud, type Hud } from './ui/hud';
-import { createHotkeys } from './ui/hud/hotkeys';
+import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
 
 const BASE = import.meta.env.BASE_URL;
 const REALM_IDS: Realm[] = ['crown', 'horde', 'marsh'];
@@ -194,7 +193,7 @@ async function startGame(opts: StartOptions): Promise<void> {
   game.speed = game.isReplay ? 4 : settings.get().defaultSpeed;
 
   const centre = (x: number, y: number): void => view.glideToTile(x, y);
-  const hud = mountHud(hudRoot(), game, {
+  const hudServices: HudServices = {
     audio,
     spriteFor: services.spriteFor,
     portraitFor: services.portraitFor,
@@ -204,7 +203,8 @@ async function startGame(opts: StartOptions): Promise<void> {
     showCursorMode: (mode) => {
       view.app.canvas.style.cursor = mode === 'none' ? 'default' : 'crosshair';
     },
-  } as never);
+  };
+  const hud = mountHud(hudRoot(), game, hudServices);
   const hotkeys = createHotkeys(game, { centerOnTile: centre });
   const director = new MusicDirector(game, audio);
   const paused = (): boolean => game.paused;

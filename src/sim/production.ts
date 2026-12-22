@@ -5,13 +5,17 @@ import { findPath, tilePassable } from './pathfinding';
 import type { CommandResult, Entity, World } from './types';
 
 export const MAX_CARRIERS = 3;
+/** Per planted base, per second, regardless of nodes. */
+export const FORAGE = { feed: 1, iron: 1 } as const;
 export const QUEUE_LIMIT = 5;
 
 export const canAfford = (p: { feed: number; iron: number }, c: { feed: number; iron: number }): boolean => p.feed >= c.feed && p.iron >= c.iron;
 
-export function trainCost(_world: World, _player: number, defId: string): { feed: number; iron: number } {
+export function trainCost(world: World, owner: number, defId: string): { feed: number; iron: number } {
   const def = UNITS[defId];
-  return def ? { ...def.cost } : { feed: 0, iron: 0 };
+  if (!def) return { feed: 0, iron: 0 };
+  const realm = REALMS[world.players[owner]?.realm ?? 'crown'];
+  return { feed: Math.round(def.cost.feed * realm.costMult), iron: Math.round(def.cost.iron * realm.costMult) };
 }
 
 export function trainTicks(world: World, baseId: number, defId: string): number {
@@ -163,6 +167,9 @@ export function stepEconomy(world: World): void {
       else iron += take;
       if (node.amount <= 0) world.events.push({ type: 'nodeDepleted', x: node.x + 0.5, y: node.y + 0.5, kind: node.kind });
     }
+    // Foraging: a planted base always scrapes together a little, so a game never freezes when the nodes run dry.
+    feed += FORAGE.feed;
+    iron += FORAGE.iron;
     if (feed > 0) {
       p.feed += feed;
       p.stats.feedGathered += feed;

@@ -1,6 +1,6 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
 import { MT, TICK_RATE } from './core';
-import { distMT, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
+import { collisionRadius, distMT, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
 import { findPath } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Order, World } from './types';
@@ -38,7 +38,7 @@ export function canTarget(attacker: Entity, target: Entity): boolean {
 
 /** Gap between the edges of two entities in milli-tiles (can be negative when overlapping). */
 export function edgeGap(a: Entity, b: Entity): number {
-  return distMT(a, b) - Math.round((unitDef(a).radius + unitDef(b).radius) * MT);
+  return distMT(a, b) - Math.round((collisionRadius(a) + collisionRadius(b)) * MT);
 }
 
 function attackProfile(world: World, e: Entity): { damage: number; damageType: DamageType; range: number; cooldown: number; minRange: number; splash: number; canHitAir: boolean } | null {

@@ -1,0 +1,76 @@
+// The slice of the simulation state the renderer reads, written against docs/CONTRACTS.md.
+// The integrator is extending World/Entity in parallel; everything the renderer needs beyond today's
+// types is optional here, and `asRGame` is the single place where we cast.
+import type { GameMap } from '../sim/map';
+import type { SimEvent } from '../sim/events';
+
+export interface REntity {
+  id: number;
+  owner: number;
+  defId: string;
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  hp: number;
+  maxHp: number;
+  state: 'idle' | 'moving' | 'planting' | 'planted' | 'unplanting';
+  facing: 1 | -1;
+  tier: number;
+  timer: number;
+  upgrading?: boolean;
+  cloaked?: boolean;
+  hitFlash?: number;
+  cooldown?: number;
+  target?: number;
+}
+
+export interface RPlayer {
+  id: number;
+  realm: 'crown' | 'horde' | 'marsh';
+  isNeutral?: boolean;
+}
+
+export interface RWorld {
+  seed: number;
+  tick: number;
+  map: GameMap;
+  players: RPlayer[];
+  entities: Map<number, REntity>;
+  vis?: Uint8Array[];
+  fog?: boolean;
+  events?: SimEvent[];
+}
+
+/** What the renderer needs from Game. Game satisfies this structurally. */
+export interface GameLike {
+  readonly world: unknown;
+  readonly alpha: number;
+  readonly localPlayer: number;
+  readonly selected: Set<number>;
+}
+
+export interface RGame {
+  world: RWorld;
+  alpha: number;
+  localPlayer: number;
+  selected: Set<number>;
+}
+
+export function asRGame(g: GameLike): RGame {
+  return g as unknown as RGame;
+}
+
+export interface Quality {
+  /** 0 = no particles, 1 = reduced, 2 = full */
+  particles: 0 | 1 | 2;
+}
+
+export const DEFAULT_QUALITY: Quality = { particles: 2 };
+
+export interface TileRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}

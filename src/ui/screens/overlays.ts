@@ -15,7 +15,7 @@ export interface Overlay {
 }
 
 function shell(): HTMLElement | undefined {
-  return document.querySelector<HTMLElement>('.dk-shell') ?? undefined;
+  return document.querySelector<HTMLElement>('#ui-root .dk-shell, .dk-shell:not(.hud)') ?? undefined;
 }
 
 function makeOverlay(el: HTMLElement, onShow?: () => void): Overlay {

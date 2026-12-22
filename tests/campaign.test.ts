@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest';
+import { MISSIONS, missionById } from '../src/campaign/missions';
+import type { Mission } from '../src/campaign/types';
+import { Game } from '../src/game';
+import { MT, TICK_RATE } from '../src/sim/core';
+import { carriersOf } from '../src/sim/entities';
+import { createAi } from '../src/sim/ai';
+import { createSkirmish } from '../src/sim/scenario';
+import { DEFAULT_CONFIG } from '../src/app/config';
+import type { Entity, World } from '../src/sim/types';
+
+const units = (w: World, owner: number, defId?: string): Entity[] =>
+  [...w.entities.values()].filter((e) => e.owner === owner && !(e.defId === 'siege_corps') && (!defId || e.defId === defId));
+
+function newGame(mission: Mission, withAi: boolean): Game {
+  return new Game({ mission, aiFactory: withAi ? createAi : undefined });
+}
+
+/** Run one tick at a time: Game.update(50) is exactly one fixed step. */
+function drive(game: Game, script: (g: Game) => void, maxTicks: number): void {
+  while (!game.summary && game.world.tick < maxTicks) {
+    script(game);
+    game.update(50);
+  }
+}
+
+const base = (g: Game): Entity => carriersOf(g.world, 0)[0] as Entity;
+
+describe('mission data', () => {
+  it('has three missions with text, hints and objectives, found by id', () => {
+    expect(MISSIONS.map((m) => m.id)).toEqual(['first-roots', 'the-raid', 'citadel-war']);
+    for (const m of MISSIONS) {
+      expect(missionById(m.id)).toBe(m);
+      expect(m.intro.length).toBeGreaterThanOrEqual(2);
+      expect(m.outro.length).toBeGreaterThan(20);
+      expect(m.hints.length).toBeGreaterThan(1);
+      expect(m.objectives.filter((o) => !o.optional).length).toBeGreaterThan(0);
+    }
+    expect(missionById('nope')).toBeUndefined();
+  });
+
+  it('follows the voice rules: no exclamation marks or banned words', () => {
+    const banned = /epic|legendary|ultimate|unleash|forge your destiny|dominate|immersive|revolutionary|next-gen|embark|utilize|commence|good luck|have fun/i;
+    for (const m of MISSIONS) {
+      const text = [m.title, m.blurb, m.outro, ...m.intro, ...m.hints.map((h) => h.text), ...m.objectives.map((o) => o.text)];
+      for (const t of text) {
+        expect(t, t).not.toMatch(/!/);
+        expect(t, t).not.toMatch(banned);
+      }
+    }
+  });
+
+  it('matches the brief for each mission', () => {
+    const [m1, m2, m3] = MISSIONS as [Mission, Mission, Mission];
+    expect([m1.realm, m1.enemyAi, m1.config.fog, m1.config.mapSize, m1.config.neutrals]).toEqual(['crown', false, false, 'small', true]);
+    expect([m2.realm, m2.enemyRealm, m2.config.difficulty]).toEqual(['horde', 'crown', 'recruit']);
+    expect([m3.realm, m3.enemyRealm, m3.config.difficulty, m3.config.mapSize, m3.config.fog, m3.config.neutrals]).toEqual(['marsh', 'crown', 'warlord', 'medium', true, true]);
+    expect(m3.objectives.filter((o) => o.optional).length).toBe(3);
+  });
+
+  it('builds a valid world for each mission', () => {
+    for (const m of MISSIONS) {
+      const g = newGame(m, true);
+      expect(g.world.players[0]?.realm).toBe(m.realm);
+      expect(carriersOf(g.world, 0).length).toBe(1);
+      expect(carriersOf(g.world, 1).length).toBe(1);
+      expect(g.objectives.length).toBe(m.objectives.length);
+    }
+  });
+});
+
+describe('First Roots', () => {
+  it('starts with a weak camp near, no enemy army and no AI', () => {
+    const g = newGame(MISSIONS[0] as Mission, true);
+    const w = g.world;
+    expect(w.map.camps.length).toBe(1);
+    const neutrals = [...w.entities.values()].filter((e) => e.owner === w.neutral);
+    expect(neutrals.length).toBeGreaterThan(0);
+    expect(neutrals.length).toBeLessThanOrEqual(3);
+    expect(units(w, 1).length).toBe(0);
+    const start = w.map.starts[0] as { x: number; y: number };
+    const camp = w.map.camps[0] as { x: number; y: number };
+    expect(Math.hypot(camp.x - start.x, camp.y - start.y)).toBeLessThan(20);
+    // Not started: nothing is ticked off for free.
+    expect(g.objectives.every((o) => !o.done)).toBe(true);
+  });
+
+  it('is won by a scripted player who plants, upgrades, trains three Flankers and clears the camp', () => {
+    const m = MISSIONS[0] as Mission;
+    const g = newGame(m, true);
+    const camp = g.world.map.camps[0] as { x: number; y: number };
+    const done = new Set<string>();
+    const script = (game: Game): void => {
+      const w = game.world;
+      const b = base(game);
+      if (w.tick === 2) game.issue({ type: 'plant', player: 0, id: b.id });
+      if (b.state === 'planted') {
+        if (b.tier < 2 && !b.upgrading && w.tick % 20 === 0) game.issue({ type: 'upgrade', player: 0, id: b.id });
+        const flankers = units(w, 0, 'flanker').length + b.queue.filter((q) => q.defId === 'flanker').length;
+        if (b.tier >= 2 && flankers < 3 && w.tick % 20 === 0) game.issue({ type: 'train', player: 0, baseId: b.id, defId: 'flanker' });
+      }
+      if (units(w, 0, 'flanker').length >= 3 && w.tick % 40 === 0) {
+        const army = units(w, 0).filter((u) => u.order.type === 'none').map((u) => u.id);
+        if (army.length > 0) game.issue({ type: 'attackMove', player: 0, ids: army, x: (camp.x + 0.5) * MT, y: (camp.y + 0.5) * MT });
+      }
+      game.objectives.forEach((o) => o.done && done.add(o.id));
+    };
+    drive(g, script, 12 * 60 * TICK_RATE);
+    expect(g.summary?.outcome, `ended at tick ${g.world.tick}, done ${[...done]}`).toBe('victory');
+    expect(g.objectives.filter((o) => o.done).map((o) => o.id).sort()).toEqual(['camp', 'flankers', 'keep', 'plant']);
+    // "Five minutes": the scripted run should be well inside ten.
+    expect(g.world.tick).toBeLessThan(10 * 60 * TICK_RATE);
+  });
+
+  it('shows the planting hint at once and the upgrade hint after planting', () => {
+    const m = MISSIONS[0] as Mission;
+    const g = newGame(m, false);
+    for (let i = 0; i < 12; i++) g.update(50);
+    expect(g.hint).toMatch(/Plant|press P/i);
+    g.issue({ type: 'plant', player: 0, id: base(g).id });
+    for (let i = 0; i < 400; i++) g.update(50);
+    expect(g.hint).toMatch(/upgrade|Keep|build radius/i);
+  });
+
+  it('fails when the last Siege Corps is gone', () => {
+    const m = MISSIONS[0] as Mission;
+    const g = newGame(m, false);
+    expect(m.failure?.(g.world, 0)).toBeNull();
+    g.world.entities.delete(base(g).id);
+    expect(m.failure?.(g.world, 0)).toMatch(/Siege Corps fell/);
+  });
+});
+
+describe('The Raid', () => {
+  it('starts with a planted enemy Outpost, three guards, low income, and Keep-gated agents', () => {
+    const g = newGame(MISSIONS[1] as Mission, true);
+    const w = g.world;
+    const foe = carriersOf(w, 1)[0] as Entity;
+    expect(foe.state).toBe('planted');
+    expect(foe.tier).toBe(1);
+    expect(units(w, 1).length).toBe(3);
+    expect(w.players[1]?.incomeMult).toBeLessThan(0.75);
+    expect(w.players[0]?.realm).toBe('horde');
+  });
+
+  it('is won by a scripted raid: Keep, agents, a Flanker diversion, then Capture', () => {
+    const m = MISSIONS[1] as Mission;
+    const g = newGame(m, true);
+    const done = new Set<string>();
+    const foeBase = (): Entity => carriersOf(g.world, 1)[0] as Entity;
+    let captured = false;
+    const script = (game: Game): void => {
+      const w = game.world;
+      const b = base(game);
+      if (w.tick === 2) game.issue({ type: 'plant', player: 0, id: b.id });
+      if (b.state === 'planted') {
+        if (b.tier < 2 && !b.upgrading && w.tick % 20 === 0) game.issue({ type: 'upgrade', player: 0, id: b.id });
+        const agents = units(w, 0, 'shade_agent').length + b.queue.filter((q) => q.defId === 'shade_agent').length;
+        if (b.tier >= 2 && agents < 3 && w.tick % 20 === 0) game.issue({ type: 'train', player: 0, baseId: b.id, defId: 'shade_agent' });
+      }
+      const agents = units(w, 0, 'shade_agent');
+      const fb = foeBase();
+      if (agents.length >= 3 && fb && fb.owner === 1 && w.tick % 20 === 0) {
+        // Flankers make noise on the near side while the agents loop round to the far side, out of everyone's reach.
+        const flankers = units(w, 0, 'flanker');
+        if (flankers.length > 0 && flankers.some((f) => f.order.type === 'none')) game.issue({ type: 'attackMove', player: 0, ids: flankers.map((f) => f.id), x: fb.x - 9 * MT, y: fb.y + 8 * MT });
+        const waiting = agents.filter((a) => a.order.type !== 'capture');
+        const farSide = { x: fb.x + 5 * MT, y: fb.y - 3 * MT };
+        const loop = { x: fb.x + 6 * MT, y: fb.y + 20 * MT };
+        for (const a of waiting) {
+          const nearFar = Math.hypot(a.x - farSide.x, a.y - farSide.y) < 3 * MT;
+          const passedLoop = a.y < fb.y + 12 * MT && a.x > fb.x;
+          if (nearFar || (passedLoop && a.order.type === 'none')) {
+            captured = true;
+            game.issue({ type: 'capture', player: 0, ids: [a.id], target: fb.id });
+          } else if (a.order.type === 'none') {
+            const atLoop = Math.hypot(a.x - loop.x, a.y - loop.y) < 3 * MT;
+            const to = atLoop ? farSide : loop;
+            game.issue({ type: 'move', player: 0, ids: [a.id], x: to.x, y: to.y });
+          }
+        }
+      }
+      game.objectives.forEach((o) => o.done && done.add(o.id));
+    };
+    drive(g, script, 14 * 60 * TICK_RATE);
+    expect(captured).toBe(true);
+    expect(g.summary?.outcome, `ended at tick ${g.world.tick}`).toBe('victory');
+    expect(g.world.players[0]?.stats.basesCaptured).toBeGreaterThanOrEqual(1);
+    expect(carriersOf(g.world, 0).length).toBe(2);
+    expect(m.objectives[1]?.check(g.world, 0)).toBe(true);
+  });
+
+  it('fails when the player carrier dies, and not before', () => {
+    const m = MISSIONS[1] as Mission;
+    const g = newGame(m, false);
+    expect(m.failure?.(g.world, 0)).toBeNull();
+    g.world.entities.delete(base(g).id);
+    expect(m.failure?.(g.world, 0)).toMatch(/Siege Corps fell/);
+  });
+
+  it('is lost when nobody defends: a passive player is eliminated and the summary says defeat', () => {
+    const m = MISSIONS[1] as Mission;
+    const g = newGame(m, true);
+    // Kill our own carrier: the sim ends the game and the Game reports a defeat.
+    g.world.entities.delete(base(g).id);
+    g.update(50 * 3);
+    expect(g.summary?.outcome).toBe('defeat');
+  });
+});
+
+describe('Citadel War', () => {
+  it('is a full skirmish: medium map, lakes, camps, a Warlord Crown AI that plants at once', () => {
+    const m = MISSIONS[2] as Mission;
+    const g = newGame(m, true);
+    const w = g.world;
+    expect(w.map.width).toBe(64);
+    expect(w.neutral).toBeGreaterThan(1);
+    expect(w.map.camps.length).toBeGreaterThanOrEqual(3);
+    expect(w.map.terrain.some((t) => t === 1)).toBe(true);
+    for (let i = 0; i < 60; i++) g.update(50);
+    expect(carriersOf(w, 1)[0]?.state === 'planting' || carriersOf(w, 1)[0]?.state === 'planted').toBe(true);
+  });
+
+  it('reads optional objectives from the world: Citadel, captured base, cleared camps', () => {
+    const m = MISSIONS[2] as Mission;
+    const g = newGame(m, false);
+    const w = g.world;
+    const [win, citadel, capture, camps] = m.objectives as [Mission['objectives'][number], ...Mission['objectives']];
+    expect(citadel?.check(w, 0)).toBe(false);
+    expect(capture?.check(w, 0)).toBe(false);
+    expect(camps?.check(w, 0)).toBe(false);
+    expect(win.check(w, 0)).toBe(false);
+    const c = base(g);
+    c.state = 'planted';
+    c.tier = 4;
+    expect(citadel?.check(w, 0)).toBe(true);
+    (w.players[0] as { stats: { basesCaptured: number } }).stats.basesCaptured = 1;
+    expect(capture?.check(w, 0)).toBe(true);
+    // Remove the garrisons of three camps.
+    const homes = w.map.camps.slice(0, 3);
+    for (const e of [...w.entities.values()]) {
+      if (e.owner === w.neutral && e.home && homes.some((h) => Math.hypot(e.home!.x / MT - (h.x + 0.5), e.home!.y / MT - (h.y + 0.5)) <= 3)) w.entities.delete(e.id);
+    }
+    expect(camps?.check(w, 0)).toBe(true);
+    (w.players[1] as { eliminated: boolean }).eliminated = true;
+    expect(win.check(w, 0)).toBe(true);
+  });
+
+  it('fails when the last Siege Corps is gone', () => {
+    const m = MISSIONS[2] as Mission;
+    const g = newGame(m, false);
+    expect(m.failure?.(g.world, 0)).toBeNull();
+    g.world.entities.delete(base(g).id);
+    expect(m.failure?.(g.world, 0)).toMatch(/last Siege Corps/);
+  });
+});
+
+describe('objective checks are pure reads', () => {
+  it('do not change the world', () => {
+    for (const m of MISSIONS) {
+      const w = createSkirmish({ ...DEFAULT_CONFIG, ...m.config, playerRealm: m.realm, enemyRealm: m.enemyRealm });
+      m.setup(w);
+      const before = JSON.stringify([...w.entities.values()].map((e) => [e.id, e.x, e.y, e.hp, e.state]));
+      const nodes = JSON.stringify(w.map.nodes);
+      for (const o of m.objectives) o.check(w, 0);
+      m.failure?.(w, 0);
+      for (const h of m.hints) h.when?.(w);
+      expect(JSON.stringify([...w.entities.values()].map((e) => [e.id, e.x, e.y, e.hp, e.state]))).toBe(before);
+      expect(JSON.stringify(w.map.nodes)).toBe(nodes);
+    }
+  });
+});

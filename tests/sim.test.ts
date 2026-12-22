@@ -53,9 +53,13 @@ describe('map', () => {
       for (const seed of [1, 2, 3, 99, 12345]) {
         const m = generateMap(seed, size);
         for (const s of m.starts) {
+          // guaranteed nodes: a planted base at the start reaches at least 3 feed and 2 iron within the Outpost radius
+          const near = m.nodes.filter((n) => (n.x - s.x) ** 2 + (n.y - s.y) ** 2 <= 36);
+          expect(near.filter((n) => n.kind === 'feed').length).toBeGreaterThanOrEqual(3);
+          expect(near.filter((n) => n.kind === 'iron').length).toBeGreaterThanOrEqual(2);
           for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) expect(terrainAt(m, s.x + dx, s.y + dy)).toBe(GRASS);
           expect(m.nodes.filter((n) => (n.x - s.x) ** 2 + (n.y - s.y) ** 2 <= 100).length).toBeGreaterThan(0);
-          for (const c of m.camps) expect((c.x - s.x) ** 2 + (c.y - s.y) ** 2).toBeGreaterThan(12 * 12);
+          for (const c of m.camps) expect((c.x - s.x) ** 2 + (c.y - s.y) ** 2).toBeGreaterThan(16 * 16);
         }
       }
     }
@@ -470,6 +474,7 @@ describe('capture and elimination', () => {
     step(w);
     expect(w.over).toBe(true);
     expect(w.winner).toBe(1);
+    expect(w.overReason).toBe('resign');
   });
 });
 

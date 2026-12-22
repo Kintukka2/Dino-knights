@@ -1,0 +1,53 @@
+// HUD-only icons (Bootstrap Icons MIT, Font Awesome Free CC BY 4.0) plus a fallback to the kit set.
+import move_ from 'bootstrap-icons/icons/arrows-move.svg?raw';
+import stop_ from 'bootstrap-icons/icons/stop-fill.svg?raw';
+import rally_ from 'bootstrap-icons/icons/geo-alt-fill.svg?raw';
+import pack_ from 'bootstrap-icons/icons/box-seam-fill.svg?raw';
+import up_ from 'bootstrap-icons/icons/arrow-up-circle-fill.svg?raw';
+import atk_ from 'bootstrap-icons/icons/crosshair2.svg?raw';
+import play_ from 'bootstrap-icons/icons/play-fill.svg?raw';
+import pause_ from 'bootstrap-icons/icons/pause-fill.svg?raw';
+import list_ from 'bootstrap-icons/icons/list.svg?raw';
+import down_ from 'bootstrap-icons/icons/chevron-down.svg?raw';
+import upc_ from 'bootstrap-icons/icons/chevron-up.svg?raw';
+import close_ from 'bootstrap-icons/icons/x-lg.svg?raw';
+import check_ from 'bootstrap-icons/icons/check-lg.svg?raw';
+import lock_ from 'bootstrap-icons/icons/lock-fill.svg?raw';
+import seed_ from '@fortawesome/fontawesome-free/svgs/solid/seedling.svg?raw';
+import wheat_ from '@fortawesome/fontawesome-free/svgs/solid/wheat-awn.svg?raw';
+import gem_ from '@fortawesome/fontawesome-free/svgs/solid/gem.svg?raw';
+import flag_ from '@fortawesome/fontawesome-free/svgs/solid/flag.svg?raw';
+import { icon as kitIcon, type IconName } from '../kit/icons';
+
+const RAW = {
+  move: move_, stop: stop_, rally: rally_, pack: pack_, upgrade: up_, attack: atk_,
+  play: play_, pause: pause_, menu: list_, down: down_, up: upc_, x: close_, tick: check_, lock: lock_,
+  plant: seed_, feed: wheat_, iron: gem_, capture: flag_,
+} as const;
+
+export type HudIconName = keyof typeof RAW;
+const cache = new Map<string, string>();
+
+function raw(name: HudIconName, cls: string): string {
+  const key = `${name}|${cls}`;
+  let svg = cache.get(key);
+  if (!svg) {
+    svg = RAW[name]
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/ (width|height)="[^"]*"/g, '')
+      .replace('<svg ', `<svg class="dk-icon ${cls}" aria-hidden="true" focusable="false" `);
+    cache.set(key, svg);
+  }
+  return svg;
+}
+
+export function hudIcon(name: HudIconName | IconName, cls = ''): string {
+  return name in RAW ? raw(name as HudIconName, cls) : kitIcon(name as IconName, cls);
+}
+
+export function iconSpan(name: HudIconName | IconName, cls = ''): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = 'dk-icon-wrap';
+  s.innerHTML = hudIcon(name, cls);
+  return s;
+}

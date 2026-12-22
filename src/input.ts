@@ -203,7 +203,9 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   };
   const onKeyDown = (ev: KeyboardEvent): void => {
-    if (isTyping(ev) || opts.blocked?.()) return;
+    // The shell's document-level handler runs first and calls preventDefault() when it consumed the key
+    // (closing a menu). Acting on it again would undo that, e.g. resume then immediately re-pause.
+    if (ev.defaultPrevented || isTyping(ev) || opts.blocked?.()) return;
     if (opts.hotkeys?.onKeyDown(ev)) {
       ev.preventDefault();
       return;

@@ -45,12 +45,12 @@ export function createWorld(opts: WorldOptions): World {
   const map = generateMap(opts.seed, opts.size ?? 64);
   const res = START_RESOURCES[opts.resources ?? 'standard'];
   const players: Player[] = opts.realms.map((realm, id) => ({
-    id, realm, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
+    id, realm, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
   }));
   let neutral = -1;
   if (opts.neutralRealm) {
     neutral = players.length;
-    players.push({ id: neutral, realm: opts.neutralRealm, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
+    players.push({ id: neutral, realm: opts.neutralRealm, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
   }
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
@@ -81,8 +81,8 @@ function checkElimination(world: World): void {
   if (!world.over && alive.length <= 1) {
     world.over = true;
     world.winner = alive[0]?.id ?? -1;
-    world.overReason = 'elimination';
-    world.events.push({ type: 'gameOver', winner: world.winner, reason: 'elimination' });
+    world.overReason = world.players.some((p) => p.resigned) ? 'resign' : 'elimination';
+    world.events.push({ type: 'gameOver', winner: world.winner, reason: world.overReason });
   }
 }
 

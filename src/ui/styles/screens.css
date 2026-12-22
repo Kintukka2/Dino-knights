@@ -1,9 +1,10 @@
 /* Screens, backdrop, overlays. Tokens only; see DESIGN.md. */
 
 .dk-screens, .dk-overlays { position: absolute; inset: 0; }
-.dk-screens { pointer-events: none; }
+.dk-screens, .dk-overlays { pointer-events: none; } /* children opt back in; a hidden overlay host must never swallow clicks */
 
 /* ---------- Backdrop ---------- */
+.dk-backdrop, .dk-backdrop * { pointer-events: none; } /* decoration only: it must never catch clicks meant for a modal or the game */
 .dk-backdrop {
   position: absolute;
   inset: 0;

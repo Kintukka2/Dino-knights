@@ -1,5 +1,5 @@
 import { MT, TICK_RATE, dist } from './core';
-import { inWater, isAir, layerOf, realmOf, unitDef } from './entities';
+import { collisionRadius, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
 import { tilePassable } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Point, World } from './types';
@@ -83,12 +83,12 @@ export function applySeparation(world: World, grid: Grid): void {
   for (const id of ids) {
     const a = world.entities.get(id);
     if (!a) continue;
-    const ra = unitDef(a).radius;
+    const ra = collisionRadius(a);
     const aAir = isAir(a);
     queryRadius(world, grid, a.x, a.y, Math.round((ra + 1.5) * MT), (b) => {
       if (b.id <= a.id) return;
       if (isAir(b) !== aAir) return;
-      const minD = Math.round((ra + unitDef(b).radius) * MT * 0.9);
+      const minD = Math.round((ra + collisionRadius(b)) * MT * 0.9);
       let dx = a.x - b.x;
       let dy = a.y - b.y;
       let d = Math.floor(Math.sqrt(dx * dx + dy * dy));

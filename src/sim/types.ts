@@ -85,6 +85,8 @@ export interface Player {
   pop: number;
   popCap: number;
   eliminated: boolean;
+  /** left the game by choice (as opposed to losing every carrier) */
+  resigned: boolean;
   isNeutral: boolean;
   stats: PlayerStats;
   /** multiplier on harvested resources (AI difficulty handicap; 1 for humans) */

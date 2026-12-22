@@ -1,0 +1,105 @@
+// Command-card and hotkey actions. One implementation so buttons and keys behave the same.
+import { UNITS } from '../../data/defs';
+import type { Game } from '../../game';
+import type { Entity } from '../../sim/types';
+import { QUEUE_LIMIT } from '../../sim/production';
+import { canAfford, canTrain, popUsed, trainCost } from '../../sim/world';
+import {
+  baseActions, hudState, isBase, isCarrierDef, packUpInfo, pickTrainBase, upgradeInfo,
+  type ActionId, type Availability, type Subgroup,
+} from './logic';
+
+export function showChip(game: Game, text: string, ms = 3500): void {
+  hudState(game).chip = { text, until: performance.now() + ms };
+}
+
+const idsOf = (es: readonly Entity[]): number[] => es.map((e) => e.id);
+
+function selectedCarriers(game: Game, planted: boolean): Entity[] {
+  return game.selectedEntities().filter((e) => isCarrierDef(e.defId) && isBase(e) === planted);
+}
+
+function toggleMode(game: Game, mode: 'attackMove' | 'rally'): void {
+  game.setCommandMode(game.commandMode === mode ? 'none' : mode);
+}
+
+/** Train `defId` at the best planted base in the subgroup. `shift` queues up to five. */
+export function doTrain(game: Game, bases: readonly Entity[], defId: string, shift: boolean): Availability {
+  const w = game.world;
+  const base = pickTrainBase(w, bases, defId);
+  if (!base) {
+    const top = bases.reduce((a, b) => (b.tier > a.tier ? b : a), bases[0] as Entity);
+    return { enabled: false, reason: canTrain(w, top.id, defId).reason ?? 'Cannot train that now.' };
+  }
+  const def = UNITS[defId];
+  const p = w.players[base.owner];
+  let n = 1;
+  if (shift && def && p) {
+    const cost = trainCost(w, base.owner, defId);
+    const byFeed = cost.feed > 0 ? Math.floor(p.feed / cost.feed) : 5;
+    const byIron = cost.iron > 0 ? Math.floor(p.iron / cost.iron) : 5;
+    const byPop = def.pop > 0 ? Math.floor((p.popCap - popUsed(w, base.owner)) / def.pop) : 5;
+    n = Math.max(1, Math.min(5, QUEUE_LIMIT - base.queue.length, byFeed, byIron, byPop));
+  }
+  for (let i = 0; i < n; i++) game.issue({ type: 'train', player: game.localPlayer, baseId: base.id, defId });
+  return { enabled: true };
+}
+
+export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opts: { defId?: string; shift?: boolean } = {}): Availability {
+  const me = game.localPlayer;
+  switch (action) {
+    case 'move':
+      showChip(game, 'Move: right-click the map or the minimap.');
+      return { enabled: true };
+    case 'capture':
+      showChip(game, 'Capture: right-click an enemy planted base.');
+      return { enabled: true };
+    case 'attackMove': {
+      if (!sub || !sub.entities.some((e) => UNITS[e.defId]?.attack)) return { enabled: false, reason: 'None of those can attack.' };
+      toggleMode(game, 'attackMove');
+      return { enabled: true };
+    }
+    case 'stop': {
+      const ids = idsOf(game.selectedEntities().filter((e) => !isBase(e)));
+      if (ids.length === 0) return { enabled: false, reason: 'Nothing is free to stop.' };
+      game.issue({ type: 'stop', player: me, ids });
+      return { enabled: true };
+    }
+    case 'plant': {
+      const cs = selectedCarriers(game, false);
+      if (cs.length === 0) return { enabled: false, reason: 'Select a Siege Corps that is not planted.' };
+      for (const c of cs) game.issue({ type: 'plant', player: me, id: c.id });
+      return { enabled: true };
+    }
+    case 'unplant': {
+      const cs = selectedCarriers(game, true);
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      const ok = cs.filter((c) => packUpInfo(c).enabled);
+      if (ok.length === 0) return packUpInfo(cs[0] as Entity);
+      for (const c of ok) game.issue({ type: 'unplant', player: me, id: c.id });
+      return { enabled: true };
+    }
+    case 'upgrade': {
+      const cs = selectedCarriers(game, true);
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      const pick = cs.find((c) => upgradeInfo(game.world, c).enabled);
+      if (!pick) return upgradeInfo(game.world, cs[0] as Entity);
+      game.issue({ type: 'upgrade', player: me, id: pick.id });
+      return { enabled: true };
+    }
+    case 'rally': {
+      const cs = selectedCarriers(game, true);
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      toggleMode(game, 'rally');
+      return { enabled: true };
+    }
+    case 'train': {
+      if (!sub || sub.kind !== 'base' || !opts.defId) return { enabled: false, reason: 'Select a planted base.' };
+      return doTrain(game, sub.entities, opts.defId, opts.shift === true);
+    }
+    default:
+      return { enabled: false };
+  }
+}
+
+export { baseActions, canAfford };

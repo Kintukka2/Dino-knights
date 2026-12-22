@@ -1,0 +1,6 @@
+#backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#hud-root { position: fixed; inset: 0; pointer-events: none; }
+#dev-bar { position: fixed; left: 300px; right: 320px; top: 150px; z-index: 99999; display: flex; flex-wrap: wrap; gap: 3px; font: 12px/1 ui-monospace, monospace; }
+#dev-bar button { padding: 5px 8px; text-align: left; background: #000a; color: #b3a37f; border: 1px solid #4a3822; cursor: pointer; font: inherit; }
+#dev-bar button:hover { color: #d9b46a; border-color: #b18a49; }
+#dev-bar.is-hidden { display: none; }

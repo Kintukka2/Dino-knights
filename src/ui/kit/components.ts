@@ -454,7 +454,7 @@ export interface ModalHandle {
 }
 
 export function Modal(o: ModalOptions): ModalHandle {
-  const host = o.host ?? document.querySelector<HTMLElement>('.dk-shell') ?? document.body;
+  const host = o.host ?? document.querySelector<HTMLElement>('#ui-root .dk-shell, .dk-shell:not(.hud)') ?? document.body;
   const previous = document.activeElement as HTMLElement | null;
   const closeBtn = Button({ variant: 'icon', icon: 'close', label: 'Close', sound: 'back', onClick: () => close() });
   const box = h(

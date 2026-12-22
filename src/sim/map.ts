@@ -119,7 +119,10 @@ export function generateMap(seed: number, size = 64): GameMap {
     for (let i = 0; i < iron; i++) addNode('iron', cx + rng.range(-spread, spread), cy + rng.range(-spread, spread), Math.round(2000 * boost));
   };
   for (const s of starts) {
-    addCluster(s.x, s.y, 3, 2, 6);
+    // Guaranteed nodes well inside the Outpost's 6-tile radius, so a base planted at its start always harvests both kinds.
+    for (const [dx, dy] of [[-4, -1], [3, 4], [4, -2]] as const) addNode('feed', s.x + dx, s.y + dy);
+    for (const [dx, dy] of [[-2, -4], [-4, 3]] as const) addNode('iron', s.x + dx, s.y + dy);
+    addCluster(s.x, s.y, 2, 1, 7);
   }
   // expansion clusters: toward the map centre from each start, ~16 tiles away
   const centre = { x: Math.floor(width / 2), y: Math.floor(height / 2) };
@@ -159,7 +162,8 @@ export function generateMap(seed: number, size = 64): GameMap {
   }
   const validCamps: Camp[] = [];
   for (const c of camps) {
-    if (nearStart(c.x, c.y, 13)) continue;
+    // Starting armies stand up to 8 tiles out and camps aggro at 7, so keep camps well clear of both starts.
+    if (nearStart(c.x, c.y, 17)) continue;
     if (!inBounds(dims, c.x, c.y)) continue;
     for (let y = c.y - 2; y <= c.y + 2; y++) for (let x = c.x - 2; x <= c.x + 2; x++) if (inBounds(dims, x, y)) terrain[y * width + x] = GRASS;
     validCamps.push(c);

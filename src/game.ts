@@ -156,7 +156,10 @@ export class Game {
     });
     this.publish(w.events);
     if (w.tick % 10 === 0) this.evaluateMission();
-    if (w.over && !this.summary) this.finish();
+    if (w.over && !this.summary) {
+      this.evaluateObjectives(); // a win by elimination must still tick the final objectives
+      this.finish();
+    }
   }
 
   private publish(events: readonly SimEvent[]): void {
@@ -170,17 +173,23 @@ export class Game {
     }
   }
 
-  private evaluateMission(): void {
+  private evaluateObjectives(): void {
     const m = this.mission;
-    if (!m || this.world.over) return;
-    const w = this.world;
+    if (!m) return;
     const objs: Objective[] = m.objectives;
     objs.forEach((o, i) => {
       const st = this.objectives[i];
       if (!st) return;
-      if (!st.done && o.check(w, this.localPlayer)) st.done = true;
+      if (!st.done && o.check(this.world, this.localPlayer)) st.done = true;
       if (st.hidden && st.done) st.hidden = false;
     });
+  }
+
+  private evaluateMission(): void {
+    const m = this.mission;
+    if (!m || this.world.over) return;
+    const w = this.world;
+    this.evaluateObjectives();
     m.hints.forEach((h, i) => {
       if (this.shownHints.has(i)) return;
       const due = (h.atTick !== undefined && w.tick >= h.atTick) || (h.when?.(w) ?? false);

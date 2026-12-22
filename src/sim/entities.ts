@@ -21,6 +21,16 @@ export function layerOf(world: World, e: Entity): Layer {
   return def.layer;
 }
 
+/**
+ * Body radius used for separation and reach, in tiles. A planted base is as wide as its 3x3 footprint (the pathfinder
+ * already routes around it); a carrier on the move is slimmer so it can squeeze past its parent base.
+ */
+export function collisionRadius(e: Entity): number {
+  const def = unitDef(e);
+  if (!def.isCarrier) return def.radius;
+  return e.state === 'moving' || e.state === 'idle' ? 0.9 : 1.5;
+}
+
 export const isStructure = (e: Entity): boolean => unitDef(e).isCarrier === true && e.state === 'planted';
 export const isAir = (e: Entity): boolean => unitDef(e).layer === 'air';
 

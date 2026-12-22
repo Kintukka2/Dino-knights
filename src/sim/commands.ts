@@ -191,6 +191,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     }
     case 'resign': {
       p.eliminated = true;
+      p.resigned = true;
       return { ok: true };
     }
   }
