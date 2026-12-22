@@ -62,6 +62,17 @@ export class Camera {
     this.targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.targetZoom * factor));
   }
 
+  /** Pinch: keep the ground that was under (px,py) under (x,y) while scaling by `factor`, with no easing. */
+  pinch(px: number, py: number, x: number, y: number, factor: number): void {
+    const t = this.screenToTile(px, py);
+    this.glide = null;
+    this.anchor = null;
+    this.zoom = this.targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom * factor));
+    this.x = x - t.x * TILE_PX * this.zoom;
+    this.y = y - t.y * TILE_PX * this.zoom;
+    this.clamp();
+  }
+
   setZoomNow(z: number): void {
     this.zoom = this.targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, z));
     this.anchor = null;

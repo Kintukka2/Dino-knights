@@ -1,5 +1,6 @@
 // Command-card and hotkey actions. One implementation so buttons and keys behave the same.
 import { UNITS } from '../../data/defs';
+import { inputCopy } from '../kit/touch';
 import type { Game } from '../../game';
 import type { Entity } from '../../sim/types';
 import { QUEUE_LIMIT } from '../../sim/production';
@@ -10,7 +11,7 @@ import {
 } from './logic';
 
 export function showChip(game: Game, text: string, ms = 3500): void {
-  hudState(game).chip = { text, until: performance.now() + ms };
+  hudState(game).chip = { text: inputCopy(text), until: performance.now() + ms };
 }
 
 const idsOf = (es: readonly Entity[]): number[] => es.map((e) => e.id);

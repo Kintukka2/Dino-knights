@@ -18,7 +18,7 @@ import { GameRenderer } from './render/renderer';
 import { createAi } from './sim/ai';
 import { toTiles } from './sim/core';
 import { thirdRealm } from './sim/world';
-import { settings } from './ui/kit';
+import { isCompact, settings } from './ui/kit';
 import { mountShell, type Shell, type ShellServices } from './ui/app-shell';
 import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
 
@@ -186,6 +186,7 @@ async function startGame(opts: StartOptions): Promise<void> {
     },
   };
   const home = game.carriers()[0];
+  if (isCompact()) view.zoom = 0.5;
   if (home) {
     view.centerOnTile(toTiles(home.x), toTiles(home.y), game);
     if (!game.isReplay) game.selected.add(home.id);
@@ -361,11 +362,15 @@ async function main(): Promise<void> {
   // Browsers only allow sound after a gesture.
   const unlock = (): void => {
     audio.unlock();
+  };
+  // On touch screens only the end of a tap counts as a gesture, so keep listening past pointerdown.
+  const finish = (): void => {
+    unlock();
     window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
+    for (const ev of ['touchend', 'click', 'keydown']) window.removeEventListener(ev, finish);
   };
   window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
+  for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, finish);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       pause();

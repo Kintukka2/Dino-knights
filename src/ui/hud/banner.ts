@@ -1,4 +1,5 @@
 import { h } from '../kit/h';
+import { inputCopy } from '../kit/touch';
 import type { Component, HudCtx } from './component';
 import { hudIcon } from './icons';
 import { hudState } from './logic';
@@ -23,7 +24,7 @@ export function createBanner({ game }: HudCtx): Component {
       let tone = 'mode';
       let ic: 'crosshair' | 'pause' | 'info' = 'info';
       if (game.commandMode !== 'none') {
-        text = MODE_TEXT[game.commandMode] ?? 'Click a target. Esc cancels.';
+        text = inputCopy(MODE_TEXT[game.commandMode] ?? 'Click a target. Esc cancels.');
         ic = 'crosshair';
       } else if (game.paused) {
         text = 'Paused. Orders still queue.';

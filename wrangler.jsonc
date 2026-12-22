@@ -4,6 +4,8 @@
   "name": "dino-knights",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist" },
+  // Required by `wrangler preview`, which Cloudflare runs on every branch. Empty: previews use the settings above.
+  "previews": {},
   // Cloudflare creates the DNS records and HTTPS certificates for these on deploy.
   "routes": [
     { "pattern": "www.fosln.com", "custom_domain": true },

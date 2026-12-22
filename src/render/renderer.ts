@@ -122,7 +122,8 @@ export class GameRenderer {
   async init(): Promise<void> {
     await this.app.init({
       resizeTo: window, background: '#161d0f', antialias: true, preference: 'webgl',
-      resolution: window.devicePixelRatio || 1, autoDensity: true, powerPreference: 'high-performance',
+      // Phones report 3x or more; drawing past 2x costs a lot and cannot be seen.
+      resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, powerPreference: 'high-performance',
     });
     document.body.appendChild(this.app.canvas);
     this.entityLayer.sortableChildren = true;
@@ -545,6 +546,11 @@ export class GameRenderer {
 
   pan(dxPx: number, dyPx: number, _game?: GameLike): void {
     this.camera.pan(dxPx, dyPx);
+    this.applyCamera();
+  }
+
+  pinch(px: number, py: number, x: number, y: number, factor: number): void {
+    this.camera.pinch(px, py, x, y, factor);
     this.applyCamera();
   }
 

@@ -9,6 +9,7 @@ node tools/qa/flow.cjs           # title, skirmish setup, plant, train, upgrade,
 node tools/qa/campaign.cjs       # mission list, briefing, objectives, victory, outro, saved progress
 node tools/qa/mouse.cjs          # click-select, box-select, right-click, attack-move, minimap, command card, groups
 node tools/qa/views.cjs          # every realm, the large map, a small viewport, and the info screens
+node tools/qa/touch.cjs           # phone sizes, both ways up: tap, drag, pinch, hold, box, train, menus, first mission
 node tools/qa/battle.cjs         # stages a fight and screenshots it
 ```
 

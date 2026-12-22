@@ -1,4 +1,5 @@
 import { h } from '../kit/h';
+import { inputCopy, isCompact } from '../kit/touch';
 import type { Component, HudCtx } from './component';
 import { hudIcon, iconSpan } from './icons';
 
@@ -25,6 +26,11 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
     sfx('tab');
   });
 
+  if (isCompact()) {
+    el.classList.add('is-collapsed');
+    head.setAttribute('aria-expanded', 'false');
+  }
+
   let sig = '';
   let lastHint: string | null = null;
   return {
@@ -50,7 +56,7 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
       panel.hidden = objs.length === 0;
       if (game.hint !== lastHint) {
         lastHint = game.hint;
-        noteText.textContent = game.hint ?? '';
+        noteText.textContent = inputCopy(game.hint ?? '');
         note.hidden = !game.hint || game.hint === dismissed;
         if (game.hint && game.hint !== dismissed) {
           note.style.animation = 'none';

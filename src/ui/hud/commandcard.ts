@@ -4,7 +4,7 @@ import { h } from '../kit/h';
 import { attachTooltip, type TooltipContent } from '../kit/tooltip';
 import { doAction } from './actions';
 import type { Component, HudCtx } from './component';
-import { bar, img, kbd, setText } from './dom';
+import { bar, img, kbd, setText, toggle } from './dom';
 import { hudIcon, type HudIconName } from './icons';
 import {
   QUEUE_SLOTS, activeSubgroup, buildSubgroups, cardLayout, fmtSecs, queueProgress, secs, trainStats, upgradeInfo,
@@ -92,6 +92,7 @@ export function createCommandCard(ctx: HudCtx): Component {
     btn.removeAttribute('aria-hidden');
     btn.tabIndex = 0;
     if (!s.enabled) btn.classList.add('is-disabled');
+    if (s.kind === 'action') btn.classList.add('is-action');
     if (s.locked) btn.classList.add('is-locked');
     if (s.dim) btn.classList.add('is-dim');
     if (s.toggled) btn.classList.add('is-toggled');
@@ -195,6 +196,7 @@ export function createCommandCard(ctx: HudCtx): Component {
       const sub = activeSubgroup(game, groups);
       const key = `${sub?.key ?? ''}|${ents.length}|${game.commandMode}`;
       activeSub = sub;
+      toggle(card, 'is-blank', !sub);
       if (key !== lastKey || now - lastSlow > 120) {
         lastKey = key;
         lastSlow = now;
