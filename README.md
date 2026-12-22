@@ -41,7 +41,7 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 ## The game
 
 **Realms.** The Crown (fortified, slow, hard to dislodge), the Horde (fast, cheap, brittle walls, plunders kills),
-the Marsh Lords (land units wade through water, bases harvest 20% more). All share one roster of ten units.
+the Marsh Lords (land units wade through water, bases harvest 30% more). All share one roster of ten units.
 
 **Bases.** The Siege Corps carrier is also your base. It plants in 3 seconds, harvests the resource nodes inside its
 build radius, trains units, and shoots back. Four tiers (Outpost, Keep, Fortress, Citadel) unlock units, raise the
@@ -82,6 +82,20 @@ npm test           # simulation, AI, game, UI-logic, audio, asset tests
 npm run typecheck
 npm run build      # typecheck + production build into dist/
 ```
+
+## Dev harnesses
+
+Each system has a standalone page for working on it without the rest of the game. Run `npm run dev` and open:
+
+| Page | Shows |
+|---|---|
+| `/ui-dev.html` | Every menu screen and state, with mock services |
+| `/hud-dev.html` | The HUD over a real game, with debug buttons (plant, give resources, spawn enemies, trigger alerts) |
+| `/render-dev.html` | The terrain, fog, particles and sprite animation, with buttons that fire each sim event |
+| `/audio-dev.html` | Every UI sound, unit voice, sim event, music mode and ambience, with a live meter |
+
+Headless AI matches: `tools/sim/runner.ts`. `DK_SWEEP=1 npx vitest run tests/ai-match.test.ts --reporter=verbose`
+plays a realm-by-realm balance sweep (about six minutes) and prints win rates.
 
 ## Art pipeline
 

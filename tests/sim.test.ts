@@ -517,6 +517,18 @@ describe('scenario', () => {
     expect(w.players[2]!.realm).not.toBe(w.players[0]!.realm);
     expect(w.players[2]!.realm).not.toBe(w.players[1]!.realm);
   });
+  it('opens quietly: across many seeds and every size no starting unit is attacked in the first 30 seconds', () => {
+    const sizes = ['small', 'medium', 'large'] as const;
+    for (const mapSize of sizes) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const w = createSkirmish(cfg({ seed, mapSize, neutrals: true, fog: true }));
+        const before = [...w.entities.values()].filter((e) => e.owner !== w.neutral).map((e) => e.hp);
+        run(w, 30 * 20);
+        const after = [...w.entities.values()].filter((e) => e.owner !== w.neutral).map((e) => e.hp);
+        expect(after, `${mapSize} seed ${seed}`).toEqual(before);
+      }
+    }
+  }, 120000);
   it('honours map size and starting resources', () => {
     const w = createSkirmish(cfg({ mapSize: 'large', startingResources: 'rich' }));
     expect(w.map.width).toBe(96);

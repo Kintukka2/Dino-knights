@@ -52,7 +52,9 @@ const KEEP = BASE_TIERS[1];
 const OUTPOST = BASE_TIERS[0];
 const FLANKER = UNITS.flanker;
 
-/** Remove every neutral unit and camp, then plant one small warband about 14 tiles from the player's start. */
+/** Remove every neutral unit and camp, then plant one small warband about 20 tiles from the player's start (start armies stand up to 8 tiles out and camps aggro at 7). */
+const CAMP_DISTANCE = 20;
+
 function placeTutorialCamp(w: World): void {
   for (const e of [...w.entities.values()]) if (e.owner === w.neutral) w.entities.delete(e.id);
   w.map.camps.length = 0;
@@ -62,14 +64,14 @@ function placeTutorialCamp(w: World): void {
   const dx = away.x - start.x;
   const dy = away.y - start.y;
   const len = Math.hypot(dx, dy);
-  const want = { x: Math.round(start.x + (dx / len) * 14), y: Math.round(start.y + (dy / len) * 14) };
+  const want = { x: Math.round(start.x + (dx / len) * CAMP_DISTANCE), y: Math.round(start.y + (dy / len) * CAMP_DISTANCE) };
   // Open ground for the camp, and a road to it if a lake or ridge is in the way.
   for (let y = want.y - 2; y <= want.y + 2; y++) for (let x = want.x - 2; x <= want.x + 2; x++) if (inBounds(w.map, x, y)) w.map.terrain[tileIndex(w.map, x, y)] = GRASS;
   if (findTilePath(w.map, 'land', start.x, start.y, want.x, want.y).length === 0) {
     const steps = Math.ceil(len);
     for (let i = 0; i <= steps; i++) {
-      const px = Math.round(start.x + (dx / len) * Math.min(14, i));
-      const py = Math.round(start.y + (dy / len) * Math.min(14, i));
+      const px = Math.round(start.x + (dx / len) * Math.min(CAMP_DISTANCE, i));
+      const py = Math.round(start.y + (dy / len) * Math.min(CAMP_DISTANCE, i));
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) if (inBounds(w.map, px + ox, py + oy)) w.map.terrain[tileIndex(w.map, px + ox, py + oy)] = GRASS;
     }
   }

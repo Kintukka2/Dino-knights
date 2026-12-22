@@ -100,10 +100,10 @@ export const REALMS: Record<Realm, RealmDef> = {
     playstyle: 'Fast, cheap, brutal. Wins early or not at all.',
     perks: [
       { id: 'raiders', name: 'Raiders', desc: 'Units train 30% faster and cost 10% less.' },
-      { id: 'plunder', name: 'Plunder', desc: 'Every kill returns 25% of the victim\'s cost as feed.' },
+      { id: 'plunder', name: 'Plunder', desc: 'Every kill returns 20% of the victim\'s cost as feed.' },
       { id: 'brittle', name: 'Brittle walls', desc: 'Planted bases have 10% less health.' },
     ],
-    baseHpMult: 0.9, baseDefMult: 1, trainTimeMult: 0.7, plunder: 0.25, wadeLandUnits: false, harvestMult: 1, costMult: 0.9,
+    baseHpMult: 0.9, baseDefMult: 1, trainTimeMult: 0.7, plunder: 0.2, wadeLandUnits: false, harvestMult: 1, costMult: 0.9,
   },
   marsh: {
     id: 'marsh', name: 'The Marsh Lords', color: 0x2c8a80,
@@ -111,9 +111,9 @@ export const REALMS: Record<Realm, RealmDef> = {
     playstyle: 'Mobile and patient. Strikes from places you cannot follow.',
     perks: [
       { id: 'fording', name: 'Fording', desc: 'Land units can wade through water at 70% speed.' },
-      { id: 'deep-roots', name: 'Deep roots', desc: 'Planted bases harvest 20% more from nearby nodes.' },
+      { id: 'deep-roots', name: 'Deep roots', desc: 'Planted bases harvest 30% more from nearby nodes, and units cost 5% less.' },
     ],
-    baseHpMult: 1, baseDefMult: 1, trainTimeMult: 1, plunder: 0, wadeLandUnits: true, harvestMult: 1.2, costMult: 1,
+    baseHpMult: 1, baseDefMult: 1, trainTimeMult: 1, plunder: 0, wadeLandUnits: true, harvestMult: 1.3, costMult: 0.95,
   },
 };
 

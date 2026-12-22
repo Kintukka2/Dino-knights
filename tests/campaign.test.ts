@@ -270,3 +270,20 @@ describe('objective checks are pure reads', () => {
     }
   });
 });
+
+import { Game as QuietGame } from '../src/game';
+import { createAi as quietAi } from '../src/sim/ai';
+import { MISSIONS as QUIET_MISSIONS } from '../src/campaign/missions';
+
+describe('quiet openings', () => {
+  it.each(QUIET_MISSIONS.map((m) => [m.id] as const))('%s: nobody attacks the player in the first 30 seconds', (id) => {
+    const mission = QUIET_MISSIONS.find((m) => m.id === id)!;
+    const g = new QuietGame({ mission, aiFactory: quietAi });
+    const alerts: string[] = [];
+    g.onAlert((a) => alerts.push(a.kind));
+    for (let i = 0; i < 30 * 20; i++) g.update(50);
+    expect(alerts).toEqual([]);
+    const lost = g.world.players[0]!.stats.unitsLost;
+    expect(lost).toBe(0);
+  });
+});

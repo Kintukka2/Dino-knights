@@ -25,7 +25,7 @@ most three Siege Corps. Lose your last one and you are eliminated; your remainin
 
 Numbers live in `src/data/defs.ts` and are the source of truth; the codex reads them.
 
-**Economy.** Two resources, feed and iron. Nodes hold 2,000 to 5,000 and run dry, so a base's home nodes last about
+**Economy.** Two resources, feed and iron. A planted base also forages 1 of each per second, so a game cannot freeze when the nodes run dry. Nodes hold 2,000 to 5,000 and run dry, so a base's home nodes last about
 ten minutes at the Keep tier. That is the pressure to expand. Guarded nodes (neutral warbands) pay more and
 hold more.
 
@@ -46,9 +46,9 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 | Realm | Feel | Perks |
 |---|---|---|
-| The Crown | Walls first. Then the war. | Bases +25% health, defences +25% damage. Units train 10% slower |
-| The Horde | Take it before they finish building it. | Units train 20% faster, kills return 15% of the victim's cost as feed. Bases -15% health |
-| The Marsh Lords | The water is a road. Theirs is not. | Land units wade through water at 70% speed. Bases harvest 20% more |
+| The Crown | Walls first. Then the war. | Bases +20% health, defences +15% damage. Units train 10% slower |
+| The Horde | Take it before they finish building it. | Units train 30% faster and cost 10% less, kills return 20% of the victim's cost as feed. Bases -10% health |
+| The Marsh Lords | The water is a road. Theirs is not. | Land units wade through water at 70% speed. Bases harvest 30% more, units cost 5% less |
 
 ## Units
 
