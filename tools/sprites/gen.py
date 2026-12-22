@@ -33,7 +33,7 @@ def build_prompt(unit, realm, with_ref, with_master=False, portrait=False):
         return (f"{ref_note}{m['reskin']} {realm_text(realm)} {m['background']}")
     return (
         f"{ref_note}{m['view']} {m['units'][unit]} {realm_text(realm)} "
-        f"Art style: {m['style']} {m['background']}"
+        f"Art style: {m['style']} {m['background']} {m.get('negative','')}"
     )
 
 
