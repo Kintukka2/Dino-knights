@@ -1,0 +1,28 @@
+{
+  "name": "dino-knights",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A real-time strategy game: Command & Conquer with dinosaur-mounted knights.",
+  "scripts": {
+    "assets:sync": "node scripts/sync-assets.mjs",
+    "predev": "npm run assets:sync",
+    "dev": "vite",
+    "prebuild": "npm run assets:sync",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "pretypecheck": "npm run assets:sync",
+    "pretest": "npm run assets:sync"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

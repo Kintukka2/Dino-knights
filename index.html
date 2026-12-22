@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dino Knights</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #11160c; color: #e8d7af;
+        font-family: Georgia, 'Times New Roman', serif; user-select: none; -webkit-user-select: none; }
+      canvas { display: block; }
+      #topbar { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 22px; align-items: center;
+        padding: 6px 14px; background: linear-gradient(#1a1409ee, #1a140900); pointer-events: none; font-size: 15px; }
+      #topbar b { color: #b18a49; font-weight: 600; }
+      #panel { position: fixed; left: 12px; bottom: 12px; min-width: 330px; max-width: 460px; padding: 10px 12px;
+        background: #1a1409dd; border: 1px solid #59422d; border-radius: 4px; display: flex; gap: 12px; }
+      #panel img { width: 96px; height: 120px; object-fit: cover; border: 1px solid #59422d; background: #0c0a06; }
+      #panel .title { font-size: 17px; color: #e8d7af; margin-bottom: 2px; }
+      #panel .sub { font-size: 12px; color: #a99a78; margin-bottom: 8px; }
+      #panel button { font-family: inherit; font-size: 13px; color: #e8d7af; background: #3a2c18; border: 1px solid #b18a49;
+        border-radius: 3px; padding: 5px 10px; margin: 0 6px 6px 0; cursor: pointer; }
+      #panel button:hover:not(:disabled) { background: #5a4424; }
+      #panel button:disabled { opacity: 0.4; cursor: default; }
+      #help { position: fixed; right: 12px; bottom: 12px; font-size: 12px; color: #a99a78; text-align: right;
+        background: #1a1409aa; padding: 6px 10px; border-radius: 4px; line-height: 1.5; pointer-events: none; }
+      #toast { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); background: #3a1810ee; color: #f0cfa0;
+        padding: 6px 14px; border: 1px solid #963d2d; border-radius: 4px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+      #toast.show { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
