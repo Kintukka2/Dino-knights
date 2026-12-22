@@ -12,6 +12,7 @@
   top: 0;
   width: calc(100vw / var(--ui-scale));
   height: calc(100vh / var(--ui-scale));
+  height: calc(100dvh / var(--ui-scale));
   transform: scale(var(--ui-scale));
   transform-origin: 0 0;
   pointer-events: none;
@@ -362,7 +363,7 @@
 .dk-stat__value { font-size: 13px; color: var(--ink); text-align: right; min-width: 64px; white-space: nowrap; }
 
 /* ---------- Modal ---------- */
-.dk-modal { position: absolute; inset: 0; z-index: 90; pointer-events: auto; display: grid; place-items: center; opacity: 0; transition: opacity var(--t-mid) var(--ease); }
+.dk-modal { position: absolute; inset: 0; grid-template-columns: minmax(0, 1fr); z-index: 90; pointer-events: auto; display: grid; place-items: center; opacity: 0; transition: opacity var(--t-mid) var(--ease); }
 .dk-modal.is-open { opacity: 1; }
 .dk-modal__scrim { position: absolute; inset: 0; background: #0008; }
 .dk-modal__frame { position: relative; filter: drop-shadow(0 12px 24px #000c); transform: translateY(8px); transition: transform var(--t-mid) var(--ease); max-width: calc(100% - 48px); }
@@ -445,3 +446,14 @@
   transition-duration: 1ms !important;
 }
 [data-reduced-motion='true'] .dk-card--interactive:hover { transform: none; }
+
+/* Touch: no keyboard hints, comfortable targets, and 16px inputs so iOS does not zoom the page on focus */
+:root[data-touch='true'] .dk-kbd:not(.dk-keys .dk-kbd) { display: none; }
+:root[data-touch='true'] .dk-btn, :root[data-touch='true'] .dk-seg, :root[data-touch='true'] .dk-select__input, :root[data-touch='true'] .dk-input { min-height: 44px; }
+:root[data-touch='true'] .dk-select__input, :root[data-touch='true'] .dk-input { font-size: 16px; }
+@container shell (max-width: 560px) {
+  .dk-tabs { overflow-x: auto; scrollbar-width: none; padding: 0; }
+  .dk-tab { flex: none; padding-inline: 10px; }
+  .dk-toasts { top: 104px; }
+  .dk-modal__frame { max-width: calc(100% - 16px); }
+}

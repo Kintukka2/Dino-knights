@@ -61,6 +61,15 @@ and sees only what its units see.
 **Replays.** Every game is deterministic. A game is its seed, its settings and the list of human commands, so the
 game-over screen can replay it exactly, at up to 8x.
 
+## On phones and tablets
+
+Works in portrait and landscape. Tap a unit to select it, then tap the ground to move or an enemy to attack. Drag pans,
+pinch zooms, and holding a finger still then dragging draws a selection box. Buttons above the minimap jump to your base,
+select your army, draw a box and clear the selection. Hold any button to read what it does.
+
+- `src/touch.ts`: the gesture recogniser. `src/ui/kit/touch.ts`: touch detection and "click" to "tap" wording.
+- The compact HUD is the last section of `src/ui/hud/hud.css`.
+
 ## How it is built
 
 - `src/sim/`: the deterministic simulation. Fixed 20 ticks per second, integer milli-tile positions, a seeded RNG,

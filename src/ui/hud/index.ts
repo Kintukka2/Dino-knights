@@ -10,6 +10,7 @@ import { createMinimap } from './minimap';
 import { createObjectives } from './objectives';
 import { createSelection } from './selection';
 import { createTopbar } from './topbar';
+import { createTouchbar } from './touchbar';
 import type { Hud, HudServices } from './types';
 import './hud.css';
 
@@ -24,12 +25,13 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
   const minimap = createMinimap(ctx);
   const selection = createSelection(ctx);
   const card = createCommandCard(ctx);
+  const touchbar = createTouchbar(ctx);
   const objectives = createObjectives(ctx);
   const alerts = createAlerts(ctx);
   const banner = createBanner(ctx);
 
-  const parts: Component[] = [top, ctl, objectives, banner, alerts, minimap, selection, card];
-  const bottom = h('div', { class: 'hud-bottom' }, minimap.el, selection.el, card.el);
+  const parts: Component[] = [top, ctl, objectives, banner, alerts, minimap, selection, card, touchbar];
+  const bottom = h('div', { class: 'hud-bottom' }, touchbar.el, minimap.el, selection.el, card.el);
   wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom);
   root.appendChild(wrap);
 

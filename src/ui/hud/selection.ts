@@ -1,6 +1,7 @@
 import { BASE_TIERS, DAMAGE_MATRIX, UNITS, type ArmorType, type DamageType, type Realm } from '../../data/defs';
 import { attachTooltip, type TooltipContent } from '../kit/tooltip';
 import { h } from '../kit/h';
+import { isTouch } from '../kit/touch';
 import type { IconName } from '../kit/icons';
 import { doAction } from './actions';
 import type { Component, HudCtx } from './component';
@@ -155,7 +156,7 @@ interface View {
 function buildEmpty(): View {
   return {
     sig: 'empty',
-    root: h('div', { class: 'hud-sel__empty' }, 'Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' finds your base.'),
+    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' finds your base.'])),
     update() {},
   };
 }

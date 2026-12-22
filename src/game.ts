@@ -57,6 +57,8 @@ export class Game {
   speed = 1;
   paused = false;
   commandMode: CommandMode = 'none';
+  /** touch only: the next one-finger drag draws a selection box instead of panning */
+  boxSelect = false;
   camera: CameraApi | null = null;
   objectives: ObjectiveState[] = [];
   /** hint text currently shown by the mission, if any */

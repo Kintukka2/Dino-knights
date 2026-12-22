@@ -59,6 +59,19 @@ function digitOf(ev: KeyboardEvent): number | null {
   return /^[0-9]$/.test(ev.key) ? Number(ev.key) : null;
 }
 
+/** Select the player's next base and move the camera to it. */
+export function jumpToNextBase(game: Game, centerOnTile: (x: number, y: number) => void): boolean {
+  const bases = game.carriers().sort((a, b) => a.id - b.id);
+  if (bases.length === 0) return false;
+  const st = hudState(game);
+  st.baseCycle = (st.baseCycle + 1) % bases.length;
+  const b = bases[st.baseCycle] as Entity;
+  game.selected.clear();
+  game.selected.add(b.id);
+  centerOnTile(toTiles(b.x), toTiles(b.y));
+  return true;
+}
+
 export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
   const now = ctx.now ?? (() => performance.now());
 
@@ -96,17 +109,7 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     return true;
   };
 
-  const nextBase = (): boolean => {
-    const bases = game.carriers().sort((a, b) => a.id - b.id);
-    if (bases.length === 0) return false;
-    const st = hudState(game);
-    st.baseCycle = (st.baseCycle + 1) % bases.length;
-    const b = bases[st.baseCycle] as Entity;
-    game.selected.clear();
-    game.selected.add(b.id);
-    ctx.centerOnTile(toTiles(b.x), toTiles(b.y));
-    return true;
-  };
+  const nextBase = (): boolean => jumpToNextBase(game, (x, y) => ctx.centerOnTile(x, y));
 
   const speed = (dir: 1 | -1): true => {
     const list = HUD_SPEEDS.length > 0 ? HUD_SPEEDS : SPEEDS;

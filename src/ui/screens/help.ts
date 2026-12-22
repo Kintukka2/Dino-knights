@@ -61,6 +61,22 @@ const GROUPS: { title: string; icon: IconName; rows: Row[] }[] = [
   },
 ];
 
+const TOUCH: (typeof GROUPS)[number] = {
+  title: 'Touch',
+  icon: 'crosshair',
+  rows: [
+    [['Tap'], 'Select a unit or base. With units selected: move there, or attack an enemy'],
+    [['Double tap'], 'Select every unit of that type on screen'],
+    [['Drag'], 'Pan the camera'],
+    [['Pinch'], 'Zoom'],
+    [['Hold', 'Release'], 'Add or remove one unit from the selection'],
+    [['Hold', 'Drag'], 'Draw a selection box. The Box button does the same'],
+    [['Army'], 'Select all your units'],
+    [['Base'], 'Jump to your next base'],
+    [['Hold a button'], 'Read what it does'],
+  ],
+};
+
 const ticks = 20;
 
 function group(g: (typeof GROUPS)[number] | undefined): HTMLElement | null {
@@ -89,7 +105,8 @@ export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
   const { el } = screenFrame(
     { title: 'Help', subtitle: 'Controls, then the six rules that matter.', ctx, class: 'dk-help' },
     SectionHead('Controls', undefined, 'keyboard'),
-    h('div', { class: 'dk-controls' }, h('div', { class: 'dk-controls__col' }, ...[0, 2].map((i) => group(GROUPS[i]))), h('div', { class: 'dk-controls__col' }, ...[1, 3].map((i) => group(GROUPS[i])))),
+    h('div', { class: 'dk-controls dk-controls--touch' }, group(TOUCH)),
+    h('div', { class: 'dk-controls dk-controls--keys' }, h('div', { class: 'dk-controls__col' }, ...[0, 2].map((i) => group(GROUPS[i]))), h('div', { class: 'dk-controls__col' }, ...[1, 3].map((i) => group(GROUPS[i])))),
     h('div', { style: 'height:24px' }),
     SectionHead('Concepts', undefined, 'book'),
     h(

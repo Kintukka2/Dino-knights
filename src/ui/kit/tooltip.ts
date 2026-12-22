@@ -1,5 +1,6 @@
 import { h } from './h';
 import { settings } from './settings';
+import { inputCopy, isTouch } from './touch';
 
 export interface TooltipStat {
   label: string;
@@ -22,6 +23,7 @@ type Getter = TooltipContent | (() => TooltipContent | null | undefined);
 let tip: HTMLElement | null = null;
 let owner: HTMLElement | null = null;
 let hideTimer = 0;
+const LONG_PRESS_MS = 450;
 
 function ensure(): HTMLElement {
   if (!tip) {
@@ -34,13 +36,14 @@ function ensure(): HTMLElement {
 function render(c: TooltipContent): void {
   const t = ensure();
   const nodes: Node[] = [
-    h('div', { class: 'dk-tip__head' }, h('span', { class: 'dk-tip__title' }, c.title), c.hotkey && h('kbd', { class: 'dk-kbd' }, c.hotkey)),
+    h('div', { class: 'dk-tip__head' }, h('span', { class: 'dk-tip__title' }, c.title), c.hotkey && !isTouch() && h('kbd', { class: 'dk-kbd' }, c.hotkey)),
   ];
-  if (c.body) nodes.push(h('p', { class: 'dk-tip__body' }, c.body));
+  if (c.body) nodes.push(h('p', { class: 'dk-tip__body' }, inputCopy(c.body)));
   if (c.stats && c.stats.length) {
     nodes.push(h('dl', { class: 'dk-tip__stats' }, ...c.stats.flatMap((s) => [h('dt', null, s.label), h('dd', { class: `num ${s.tone ? `is-${s.tone}` : ''}` }, s.value)])));
   }
-  if (c.note) nodes.push(h('p', { class: 'dk-tip__note' }, c.note));
+  const note = c.note && inputCopy(c.note);
+  if (note) nodes.push(h('p', { class: 'dk-tip__note' }, note));
   t.replaceChildren(...nodes);
 }
 
@@ -78,7 +81,7 @@ export function hideTooltip(anchor?: HTMLElement): void {
 }
 
 /**
- * Show a rich tooltip on hover and keyboard focus. The getter runs on every show, so it can read live state.
+ * Show a rich tooltip on hover, keyboard focus, or a long press on a touch screen (which then skips the click). The getter runs on every show, so it can read live state.
  * Returns a function that detaches it.
  */
 export function attachTooltip(el: HTMLElement, content: Getter): () => void {
@@ -94,7 +97,31 @@ export function attachTooltip(el: HTMLElement, content: Getter): () => void {
     window.clearTimeout(timer);
     hideTooltip(el);
   };
-  const enter = () => show(220);
+  // A tap also fires an emulated mouseenter; only a real pointer may open a hover tooltip.
+  const enter = () => {
+    if (!isTouch()) show(220);
+  };
+  let pressed = 0;
+  const down = (ev: PointerEvent) => {
+    hide();
+    pressed = 0;
+    if (ev.pointerType !== 'touch') return;
+    pressed = performance.now();
+    show(LONG_PRESS_MS);
+  };
+  const release = (ev: PointerEvent) => {
+    if (ev.pointerType === 'touch') hide();
+  };
+  const click = (ev: Event) => {
+    const long = pressed > 0 && performance.now() - pressed >= LONG_PRESS_MS;
+    pressed = 0;
+    if (!long) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  };
+  const menu = (ev: Event) => {
+    if (isTouch()) ev.preventDefault();
+  };
   const focus = () => {
     if (el.matches(':focus-visible')) show(0);
   };
@@ -102,13 +129,21 @@ export function attachTooltip(el: HTMLElement, content: Getter): () => void {
   el.addEventListener('mouseleave', hide);
   el.addEventListener('focus', focus);
   el.addEventListener('blur', hide);
-  el.addEventListener('pointerdown', hide);
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('click', click, true);
+  el.addEventListener('contextmenu', menu);
   return () => {
     hide();
     el.removeEventListener('mouseenter', enter);
     el.removeEventListener('mouseleave', hide);
     el.removeEventListener('focus', focus);
     el.removeEventListener('blur', hide);
-    el.removeEventListener('pointerdown', hide);
+    el.removeEventListener('pointerdown', down);
+    el.removeEventListener('pointerup', release);
+    el.removeEventListener('pointercancel', release);
+    el.removeEventListener('click', click, true);
+    el.removeEventListener('contextmenu', menu);
   };
 }

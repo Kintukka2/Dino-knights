@@ -4,4 +4,5 @@ export * from './components';
 export * from './tooltip';
 export * from './toast';
 export * from './settings';
+export * from './touch';
 export { setUiAudio, sfx, type UiAudio } from './audio';
