@@ -108,6 +108,7 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--ref", default=str(ROOT / "tools/sprites/ref/style-ref.png"))
     ap.add_argument("--no-ref", action="store_true")
+    ap.add_argument("--upgrade", help="with --master: redraw the same creature and pose, upgrading only the structure on its back as described")
     ap.add_argument("--attempts", type=int, default=1, help="max generations if the background is not magenta (each costs credits)")
     ap.add_argument("--refs", help="comma-separated style reference paths (overrides --ref)")
     ap.add_argument("--portrait", action="store_true", help="front-facing portrait with painted background (no keying)")
@@ -123,6 +124,11 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         im = Image.open(io.BytesIO(png)).convert("RGB"); im.thumbnail((1024, 1280)); im.save(out)
         print(f"portrait {out} {im.size}"); return
+    if a.upgrade and a.master:
+        m = MANIFEST
+        prompt = (f"The attached SECOND image is the approved previous-tier sprite. Redraw this exact same creature in this exact same pose, camera angle, framing and scale, "
+                  f"keeping the same anatomy, colors and heraldry. UPGRADE ONLY the structure on its back as follows: {a.upgrade} "
+                  f"Keep the realm look: {realm_text(a.realm)} The whole animal, neck, tail and all legs must stay fully visible with nothing cropped. {m['background']} {m.get('negative','')}")
     for attempt in range(1, a.attempts + 1):
         png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, a.master)
         if background_is_magenta(Image.open(io.BytesIO(png))):
