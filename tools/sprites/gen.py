@@ -23,7 +23,7 @@ def realm_text(realm):
 def build_prompt(unit, realm, with_ref, with_master=False, portrait=False):
     m = MANIFEST
     ref_note = (
-        "The attached image is a STYLE REFERENCE only: match its painterly rendering, "
+        "The attached image(s) are STYLE REFERENCES only: match their painterly rendering, "
         "armor design and color handling, but do NOT copy its composition, subject, scenery or any text in it. "
         if with_ref else ""
     )
@@ -40,9 +40,10 @@ def build_prompt(unit, realm, with_ref, with_master=False, portrait=False):
 def call_gemini(prompt, ref_path, master_path=None):
     key = os.environ["GEMINI_API_KEY"]
     parts = [{"text": prompt}]
-    if ref_path and Path(ref_path).exists():
-        b64 = base64.b64encode(Path(ref_path).read_bytes()).decode()
-        parts.append({"inline_data": {"mime_type": "image/png", "data": b64}})
+    for rp in (ref_path.split(",") if ref_path else []):
+        if Path(rp).exists():
+            b64 = base64.b64encode(Path(rp).read_bytes()).decode()
+            parts.append({"inline_data": {"mime_type": "image/png", "data": b64}})
     if master_path:
         b64 = base64.b64encode(Path(master_path).read_bytes()).decode()
         parts.append({"inline_data": {"mime_type": "image/png", "data": b64}})
@@ -107,13 +108,14 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--ref", default=str(ROOT / "tools/sprites/ref/style-ref.png"))
     ap.add_argument("--no-ref", action="store_true")
+    ap.add_argument("--refs", help="comma-separated style reference paths (overrides --ref)")
     ap.add_argument("--portrait", action="store_true", help="front-facing portrait with painted background (no keying)")
     ap.add_argument("--tag", default="", help="suffix for output names so experiments never overwrite approved art")
     ap.add_argument("--extra", default="", help="extra prompt text appended (style experiments)")
     ap.add_argument("--master", help="raw PNG of approved hero sprite; re-skin it for this realm")
     a = ap.parse_args()
-    ref = None if a.no_ref else a.ref
-    prompt = build_prompt(a.unit, a.realm, bool(ref and Path(ref).exists()), bool(a.master), a.portrait)
+    ref = None if a.no_ref else (a.refs or a.ref)
+    prompt = build_prompt(a.unit, a.realm, bool(ref), bool(a.master), a.portrait)
     if a.portrait:
         png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, None)
         out = ROOT / f"assets/portraits/{a.unit}_{a.realm}{a.tag}.png"
