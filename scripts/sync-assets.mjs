@@ -84,7 +84,7 @@ rmSync(join(publicDir, 'audio'), { recursive: true, force: true });
 if (existsSync(artSrc)) {
   for (const group of readdirSync(artSrc)) {
     const gdir = join(artSrc, group);
-    if (!statSync(gdir).isDirectory()) continue;
+    if (group.startsWith('_') || !statSync(gdir).isDirectory()) continue; // _raw holds source renders
     for (const file of readdirSync(gdir)) {
       if (!/\.(png|jpe?g|webp)$/i.test(file)) continue;
       mkdirSync(join(publicDir, 'art', group), { recursive: true });

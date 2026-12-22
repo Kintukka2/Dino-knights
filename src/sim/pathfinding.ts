@@ -19,7 +19,9 @@ export function passable(layer: Layer, terrain: number): boolean {
 }
 
 export function tilePassable(map: GameMap, layer: Layer, x: number, y: number): boolean {
-  return inBounds(map, x, y) && passable(layer, terrainAt(map, x, y));
+  if (!inBounds(map, x, y) || !passable(layer, terrainAt(map, x, y))) return false;
+  // Planted bases block ground movement; flyers pass over them.
+  return layer === 'air' || map.blocked[y * map.width + x] === 0;
 }
 
 const DIRS: ReadonlyArray<readonly [number, number, number]> = [
