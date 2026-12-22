@@ -83,6 +83,12 @@ npm run typecheck
 npm run build      # typecheck + production build into dist/
 ```
 
+## Hosting
+
+The game is a static site, hosted on Cloudflare at [www.fosln.com](https://www.fosln.com). `wrangler.jsonc` holds the
+config. Once the repository is connected in the Cloudflare dashboard (build command `npm run build`, deploy command
+`npx wrangler deploy`), every push to `main` publishes a new version.
+
 ## Dev harnesses
 
 Each system has a standalone page for working on it without the rest of the game. Run `npm run dev` and open:

@@ -1,0 +1,12 @@
+{
+  // Hosts the built game (dist/) on Cloudflare as static files. No server code.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "dino-knights",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // Cloudflare creates the DNS records and HTTPS certificates for these on deploy.
+  "routes": [
+    { "pattern": "www.fosln.com", "custom_domain": true },
+    { "pattern": "fosln.com", "custom_domain": true }
+  ]
+}
