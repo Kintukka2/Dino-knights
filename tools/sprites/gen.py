@@ -108,6 +108,7 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--ref", default=str(ROOT / "tools/sprites/ref/style-ref.png"))
     ap.add_argument("--no-ref", action="store_true")
+    ap.add_argument("--attempts", type=int, default=1, help="max generations if the background is not magenta (each costs credits)")
     ap.add_argument("--refs", help="comma-separated style reference paths (overrides --ref)")
     ap.add_argument("--portrait", action="store_true", help="front-facing portrait with painted background (no keying)")
     ap.add_argument("--tag", default="", help="suffix for output names so experiments never overwrite approved art")
@@ -122,7 +123,7 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         im = Image.open(io.BytesIO(png)).convert("RGB"); im.thumbnail((1024, 1280)); im.save(out)
         print(f"portrait {out} {im.size}"); return
-    for attempt in range(1, 5):
+    for attempt in range(1, a.attempts + 1):
         png = call_gemini(prompt + (" " + a.extra if a.extra else ""), ref, a.master)
         if background_is_magenta(Image.open(io.BytesIO(png))):
             break
