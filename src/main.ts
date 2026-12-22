@@ -1,3 +1,6 @@
+// Pixi's default shader setup uses new Function(); this entry swaps in CSP-safe code so the game
+// also runs in locked-down frames that forbid eval.
+import 'pixi.js/unsafe-eval';
 import { Game } from './game';
 import { attachInput } from './input';
 import { GameRenderer } from './render/renderer';
