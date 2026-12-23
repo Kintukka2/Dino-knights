@@ -239,10 +239,12 @@ async function startGame(opts: StartOptions): Promise<void> {
   unsubs.push(game.onGameOver((summary) => onGameOver(game, summary)));
   game.toast = (m, k) => shell.toast(m, k);
 
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ticker = (t: { deltaMS: number }): void => {
     const dt = t.deltaMS;
     input.update(dt);
     game.update(dt);
+    view.harvest.still = settings.get().reducedMotion || calm.matches;
     view.render(game, performance.now());
     hud.update(performance.now());
     director.update(performance.now());

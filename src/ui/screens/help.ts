@@ -94,7 +94,7 @@ function group(g: (typeof GROUPS)[number] | undefined): HTMLElement | null {
 export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
   const tiers = BASE_TIERS.map((t) => t.name).join(', ');
   const concepts: { icon: IconName; title: string; text: string }[] = [
-    { icon: 'bricks', title: 'Planting', text: `A Siege Corps carries a base on its back. Plant it and it takes ${PLANT_TICKS / ticks} seconds to become a base that harvests, trains and shoots. Pack it up to move on. Lose the last one and you lose the war.` },
+    { icon: 'bricks', title: 'Planting', text: `A Siege Corps carries a base on its back. Plant it and it takes ${PLANT_TICKS / ticks} seconds to become a base that harvests, trains and shoots. Dotted lines show which feed and iron it is collecting. Pack it up to move on. Lose the last one and you lose the war.` },
     { icon: 'arrowup', title: 'Tiers', text: `A planted base upgrades in place: ${tiers}. Higher tiers harvest more, take more punishment and unlock heavier units. ${UNITS['breacher']?.name ?? 'Breachers'} wait for tier ${UNITS['breacher']?.minTier ?? 3}.` },
     { icon: 'people', title: 'Population', text: `Every unit uses population. Each planted base raises your cap: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, to a hard limit of ${MAX_POP}. At the cap you cannot train more.` },
     { icon: 'eye', title: 'Fog', text: 'You see what your units and bases see. Ground you have seen stays on the map but dimmed, and enemies there are hidden. Skybacks see furthest.' },

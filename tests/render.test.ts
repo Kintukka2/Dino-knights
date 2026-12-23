@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Camera } from '../src/render/camera';
 import { gaitFor, deformVertex, newPose } from '../src/render/gait';
 import { FOG_FADE_MS, fogAlpha, fogTarget, lerpFog } from '../src/render/fog';
+import { flowDots, harvestLinks } from '../src/render/harvest';
 import { fbm, valueNoise } from '../src/render/noise';
 import { ParticleStore } from '../src/render/pool';
 import { START_CLEAR_RADIUS, NODE_CLEAR_RADIUS, scatterDecor } from '../src/render/scatter';
@@ -236,5 +237,27 @@ describe('camera', () => {
     for (let i = 0; i < 100; i++) c.update(16, i * 16);
     expect(c.trauma).toBe(0);
     expect(Math.abs(c.shakeX)).toBe(0);
+  });
+});
+
+describe('supply lines', () => {
+  const base = { id: 7, owner: 0, state: 'planted', x: 10_000, y: 10_000, tier: 1 } as unknown as Parameters<typeof harvestLinks>[0] extends Iterable<infer E> ? E : never;
+  const node = (x: number, amount = 100) => ({ kind: 'feed' as const, x, y: 9.5, amount });
+
+  it('link only live nodes in reach of the player\'s planted bases', () => {
+    const nodes = [node(13), node(15.5), node(16), node(12, 0)]; // 3.5, 6 and 6.5 tiles away, then an empty one
+    expect([...harvestLinks([base], nodes, 0).keys()]).toEqual(['7:0', '7:1']);
+    expect(harvestLinks([{ ...base, tier: 2 }], nodes, 0).size).toBe(3);
+    expect(harvestLinks([base], nodes, 1).size).toBe(0);
+    expect(harvestLinks([{ ...base, state: 'unplanting' }], nodes, 0).size).toBe(0);
+  });
+
+  it('flow from the node toward the base', () => {
+    const a = flowDots(0, 0, 400, 0, 5);
+    const b = flowDots(0, 0, 400, 0, 9);
+    expect(a.length).toBeGreaterThan(5);
+    expect((b[0]?.x ?? 0) - (a[0]?.x ?? 0)).toBeCloseTo(4);
+    expect(a.every((p) => p.x > 0 && p.x < 400 && p.alpha >= 0 && p.alpha <= 1)).toBe(true);
+    expect(flowDots(0, 0, 50, 0, 5)).toEqual([]);
   });
 });
