@@ -2,7 +2,7 @@
 // also runs in locked-down frames that forbid eval.
 import 'pixi.js/unsafe-eval';
 import './ui/styles/tokens.css';
-import { MAP_DIMENSIONS, type AppHooks, type GameConfig, type GameSummary } from './app/config';
+import { MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type AppHooks, type GameConfig, type GameSummary } from './app/config';
 import { showBriefing } from './app/briefing';
 import { MusicDirector } from './app/director';
 import { audio } from './audio';
@@ -17,7 +17,7 @@ import { attachInput, type InputHandle } from './input';
 import { GameRenderer } from './render/renderer';
 import { createAi } from './sim/ai';
 import { toTiles } from './sim/core';
-import { thirdRealm } from './sim/world';
+import { warbandRealm } from './sim/world';
 import { isCompact, settings } from './ui/kit';
 import { mountShell, type Shell, type ShellServices } from './ui/app-shell';
 import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
@@ -169,8 +169,8 @@ async function startGame(opts: StartOptions): Promise<void> {
     aiFactory: createAi,
     replay: opts.replay,
   });
-  const realms: Realm[] = [game.config.playerRealm, game.config.enemyRealm];
-  if (game.config.neutrals) realms.push(thirdRealm(game.config.playerRealm, game.config.enemyRealm));
+  const sides = sideRealms(game.config);
+  const realms: Realm[] = [...new Set(game.config.neutrals ? [...sides, warbandRealm(sides)] : sides)];
 
   const view = new GameRenderer();
   await view.init();
@@ -342,13 +342,18 @@ function parseQuick(): Partial<GameConfig> | null {
   if (!q.has('quick')) return null;
   const realm = (v: string | null, d: Realm): Realm => (REALM_IDS.includes(v as Realm) ? (v as Realm) : d);
   const player = realm(q.get('realm'), 'crown');
+  const next = (i: number): Realm => REALM_IDS[(REALM_IDS.indexOf(player) + i) % 3] as Realm;
+  const named = (q.get('enemy') ?? '').split(',').filter(Boolean);
+  const count = Math.max(1, Math.min(MAX_OPPONENTS, Number(q.get('opponents')) || named.length));
+  const foes = Array.from({ length: count }, (_, i) => realm(named[i] ?? null, next(i + 1)));
   const sizes = Object.keys(MAP_DIMENSIONS);
   const diff = q.get('difficulty');
   return {
     mode: 'skirmish',
     seed: Number(q.get('seed')) || DEFAULT_CONFIG.seed,
     playerRealm: player,
-    enemyRealm: realm(q.get('enemy'), REALM_IDS[(REALM_IDS.indexOf(player) + 1) % 3] as Realm),
+    enemyRealm: foes[0] as Realm,
+    extraEnemies: foes.slice(1),
     difficulty: diff === 'recruit' || diff === 'tyrant' ? diff : 'warlord',
     mapSize: sizes.includes(q.get('size') ?? '') ? (q.get('size') as GameConfig['mapSize']) : 'medium',
     fog: q.get('fog') !== '0',

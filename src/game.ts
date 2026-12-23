@@ -1,4 +1,5 @@
 import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config';
+import { REALMS } from './data/defs';
 import type { Mission, Objective } from './campaign/types';
 import { TICK_MS, TICK_RATE } from './sim/core';
 import type { AiController, AiFactory } from './sim/ai/types';
@@ -94,7 +95,9 @@ export class Game {
       this.objectives = opts.mission.objectives.map((o) => ({ id: o.id, text: o.text, done: false, hidden: o.hidden === true, optional: o.optional === true }));
     }
     const wantAi = opts.mission ? opts.mission.enemyAi !== false : true;
-    if (opts.aiFactory && wantAi) this.ais.push(opts.aiFactory(1, this.config.difficulty, this.world));
+    if (opts.aiFactory && wantAi) {
+      for (const p of this.world.players) if (p.id !== this.localPlayer && !p.isNeutral) this.ais.push(opts.aiFactory(p.id, this.config.difficulty, this.world));
+    }
   }
 
   get localRealm() {
@@ -157,6 +160,9 @@ export class Game {
       if (!r.ok && r.reason && c && c.player === this.localPlayer && !this.isReplay) this.toast?.(r.reason, 'error');
     });
     this.publish(w.events);
+    const me = w.players[this.localPlayer];
+    // Other sides may still be fighting, but the player's game ends with their last base.
+    if (me?.eliminated && !w.over) this.finishWith('defeat', me.resigned ? 'resign' : 'elimination');
     if (w.tick % 10 === 0) this.evaluateMission();
     if (w.over && !this.summary) {
       this.evaluateObjectives(); // a win by elimination must still tick the final objectives
@@ -171,6 +177,11 @@ export class Game {
       if (e.type === 'alert' && e.owner === this.localPlayer) {
         this.lastAlert = { x: e.x, y: e.y, kind: e.kind, tick: this.world.tick };
         for (const l of this.alertListeners) l(this.lastAlert);
+      }
+      if (e.type === 'eliminated' && e.player !== this.localPlayer && !this.world.over) {
+        const p = this.world.players[e.player];
+        const left = this.world.players.filter((q) => q.id !== this.localPlayer && !q.isNeutral && !q.eliminated).length;
+        if (p && left > 0) this.toast?.(`Out of the war: ${REALMS[p.realm].name}. ${left === 1 ? '1 enemy' : `${left} enemies`} left.`, 'ok');
       }
     }
   }
@@ -213,10 +224,11 @@ export class Game {
     const w = this.world;
     if (w.over && this.summary) return;
     w.over = true;
-    w.winner = outcome === 'victory' ? this.localPlayer : 1;
+    w.winner = outcome === 'victory' ? this.localPlayer : (w.players.find((p) => p.id !== this.localPlayer && !p.isNeutral && !p.eliminated)?.id ?? 1);
     w.overReason = reason;
-    w.events.push({ type: 'gameOver', winner: w.winner, reason });
-    this.publish(w.events);
+    const over: SimEvent = { type: 'gameOver', winner: w.winner, reason };
+    w.events.push(over);
+    this.publish([over]); // the tick's other events are already out
     this.finish(note);
   }
 

@@ -141,7 +141,7 @@ export function pickExpansionSite(m: Mind, world: World, carrier: Entity): Pt | 
     const site = spiralPlantable(world, { x: cx, y: cy }, known, 3);
     if (!site) continue;
     if (m.badSites.some((b) => tdist(b, site) < 3)) continue;
-    if (tdist(site, m.enemyStart) < 24) continue;
+    if (tdist(site, m.enemyStart) < 24 || m.rivals.some((r) => tdist(site, r.start) < 16)) continue;
     if ([...m.seenNeutral.values()].some((s) => tdist(s, site) < 11)) continue;
     if ([...m.seenBases.values()].some((s) => tdist(s, site) < 16)) continue;
     let count = 0;
@@ -193,7 +193,8 @@ function handleCarriers(m: Mind, world: World, issue: Issue): void {
   const snap = m.snap;
   for (const c of snap.carriers) {
     if (c.state !== 'idle' && c.state !== 'moving') {
-      m.sites.delete(c.id);
+      // A base packing up to relocate keeps the site it is leaving for.
+      if (c.id !== m.relocating || c.state !== 'unplanting') m.sites.delete(c.id);
       continue;
     }
     if (c.upgrading) continue;

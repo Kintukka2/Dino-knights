@@ -1,5 +1,5 @@
 import { REALMS, UNITS, UNIT_ORDER, START_RESOURCES, type Realm } from '../../data/defs';
-import { DEFAULT_CONFIG, MAP_DIMENSIONS, type Difficulty, type GameConfig, type MapSize } from '../../app/config';
+import { DEFAULT_CONFIG, MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type Difficulty, type GameConfig, type MapSize } from '../../app/config';
 import { h } from '../kit/h';
 import { Button, Card, Panel, Segmented, Toggle, setSelected } from '../kit/components';
 import { iconEl, realmIcon } from '../kit/icons';
@@ -21,6 +21,8 @@ const SIZES: { value: MapSize; label: string }[] = [
   { value: 'large', label: 'Large' },
 ];
 
+const listOf = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 /** Text seeds are hashed so any phrase can be shared. Whole numbers are used as typed. */
 export function seedFromText(text: string): number {
   const t = text.trim();
@@ -37,7 +39,9 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
 
   // ----- realm pickers -----
   const playerCards = new Map<Realm, HTMLElement>();
-  const enemyCards = new Map<Realm, HTMLElement>();
+  // One picker per possible opponent; only the first `opponents` are in play.
+  const enemies: Realm[] = ['horde', 'marsh', 'crown'];
+  let opponents = 1;
   const detail = h('div', { class: 'dk-realmdetail dk-panel' });
 
   const realmCard = (realm: Realm, selected: boolean, pick: () => void, compact: boolean): HTMLElement => {
@@ -89,18 +93,15 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     paintDetail();
     paintSummary();
   };
-  const setEnemy = (r: Realm) => {
-    cfg.enemyRealm = r;
-    for (const [k, c] of enemyCards) setSelected(c, k === r);
+  const syncEnemies = () => {
+    cfg.enemyRealm = enemies[0] as Realm;
+    cfg.extraEnemies = enemies.slice(1, opponents);
     paintSummary();
   };
 
   for (const r of REALM_IDS) {
     const pc = realmCard(r, r === cfg.playerRealm, () => setPlayer(r), false);
     playerCards.set(r, pc);
-    const ec = realmCard(r, r === cfg.enemyRealm, () => setEnemy(r), true);
-    enemyCards.set(r, ec);
-    attachTooltip(ec, () => ({ title: REALMS[r].name, body: `${REALMS[r].playstyle} Perks: ${REALMS[r].perks.map((p) => p.name).join(', ')}.` }));
   }
   const arrowNav = (group: Map<Realm, HTMLElement>, set: (r: Realm) => void) => (ev: KeyboardEvent) => {
     const keys = [...group.keys()];
@@ -116,7 +117,39 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     }
   };
   const playerRow = h('div', { class: 'dk-realmrow', role: 'radiogroup', 'aria-label': 'Your realm', onKeydown: arrowNav(playerCards, setPlayer) }, ...playerCards.values());
-  const enemyRow = h('div', { class: 'dk-realmrow dk-realmrow--enemy', role: 'radiogroup', 'aria-label': 'Enemy realm', onKeydown: arrowNav(enemyCards, setEnemy) }, ...enemyCards.values());
+  const enemyRows = Array.from({ length: MAX_OPPONENTS }, (_, i) => {
+    const cards = new Map<Realm, HTMLElement>();
+    const set = (r: Realm) => {
+      enemies[i] = r;
+      for (const [k, c] of cards) setSelected(c, k === r);
+      syncEnemies();
+    };
+    for (const r of REALM_IDS) {
+      const c = realmCard(r, r === enemies[i], () => set(r), true);
+      cards.set(r, c);
+      attachTooltip(c, () => ({ title: REALMS[r].name, body: `${REALMS[r].playstyle} Perks: ${REALMS[r].perks.map((p) => p.name).join(', ')}.` }));
+    }
+    const row = h('div', { class: 'dk-realmrow dk-realmrow--enemy', role: 'radiogroup', 'aria-label': `Enemy ${i + 1} realm`, onKeydown: arrowNav(cards, set) }, ...cards.values());
+    row.hidden = i >= opponents;
+    return row;
+  });
+  const opponentHint = h('p', { class: 'dk-field__hint' });
+  const paintOpponents = () => {
+    enemyRows.forEach((r, i) => (r.hidden = i >= opponents));
+    opponentHint.textContent = opponents === 1 ? 'One against one.' : 'Every army fights every other.';
+  };
+  const opponentPick = Segmented(
+    Array.from({ length: MAX_OPPONENTS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+    String(opponents),
+    (v) => {
+      opponents = Number(v);
+      paintOpponents();
+      paintSize();
+      syncEnemies();
+    },
+    'Opponents',
+  );
+  paintOpponents();
 
   // ----- match settings -----
   const diffDesc = h('p', { class: 'dk-field__hint dk-diffdesc' });
@@ -136,7 +169,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const sizeHint = h('p', { class: 'dk-field__hint' });
   const paintSize = () => {
     const n = MAP_DIMENSIONS[cfg.mapSize];
-    sizeHint.textContent = `${n} by ${n} tiles.`;
+    sizeHint.textContent = `${n} by ${n} tiles.${cfg.mapSize === 'small' && opponents > 1 ? ` Tight quarters for ${opponents + 1} armies.` : ''}`;
   };
   const sizes = Segmented(
     SIZES.map((s) => ({ value: s.value, label: s.label })),
@@ -198,7 +231,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const summary = h('p', { class: 'dk-summary' });
   function paintSummary(): void {
     const d = DIFFICULTY.find((x) => x.value === cfg.difficulty)?.label ?? '';
-    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${REALMS[cfg.enemyRealm].name}. ${d}, ${cfg.mapSize} map, seed ${cfg.seed}.`;
+    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name))}. ${d}, ${cfg.mapSize} map, seed ${cfg.seed}.`;
   }
 
   const start = Button({
@@ -214,6 +247,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
 
   const matchPanel = Panel(
     { title: 'Match', icon: 'sliders', class: 'dk-match' },
+    field('Opponents', opponentPick.el, opponentHint),
     field('Difficulty', difficulty.el, diffDesc),
     field('Map size', sizes.el, sizeHint),
     field(
@@ -229,13 +263,13 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     { class: 'dk-skirmish__left' },
     h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Your realm'), playerRow),
     detail,
-    h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Enemy realm'), enemyRow),
+    h('div', { class: 'dk-block' }, h('h2', { class: 'dk-label' }, 'Enemy realms'), h('div', { class: 'dk-enemies' }, ...enemyRows)),
     h('div', { class: 'dk-startbar' }, summary, start),
   );
   const right = h('div', { class: 'dk-skirmish__right' }, matchPanel);
 
   const { el } = screenFrame(
-    { title: 'Skirmish', subtitle: 'Pick both realms, then the map.', ctx, class: 'dk-skirmish' },
+    { title: 'Skirmish', subtitle: 'Pick the realms, then the map.', ctx, class: 'dk-skirmish' },
     h('div', { class: 'dk-skirmish__grid' }, left, right),
   );
   paintSeed();

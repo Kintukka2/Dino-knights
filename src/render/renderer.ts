@@ -410,8 +410,8 @@ export class GameRenderer {
 
       // ---- ring, health bar, base zone: redrawn only when their inputs change
       const selected = mine && rg.selected.has(e.id);
-      const realmColor = REALMS[realm].color;
-      this.drawRing(v, selected, realmColor, drawPx, def.isCarrier === true);
+      const realmColor = w.players[e.owner]?.color ?? REALMS[realm].color;
+      this.drawRing(v, selected, realmColor, drawPx, def.isCarrier === true, realmColor !== REALMS[realm].color);
       this.drawHp(v, e, selected, drawPx, H);
       if (v.zone) this.drawZone(v, e, selected, realmColor, x, y, mine);
     }
@@ -421,7 +421,7 @@ export class GameRenderer {
     }
   }
 
-  private drawRing(v: View, selected: boolean, color: number, drawPx: number, carrier: boolean): void {
+  private drawRing(v: View, selected: boolean, color: number, drawPx: number, carrier: boolean, borrowed: boolean): void {
     const key = `${selected ? 1 : 0}|${color}|${Math.round(drawPx)}`;
     if (key === v.ringKey) return;
     v.ringKey = key;
@@ -433,6 +433,10 @@ export class GameRenderer {
       g.ellipse(0, 0, rx, ry).fill({ color, alpha: 0.16 });
       g.ellipse(0, 0, rx, ry).stroke({ width: 3, color: 0xf6ecd0, alpha: 0.95 });
       g.ellipse(0, 0, rx * 1.1, ry * 1.1).stroke({ width: 1.5, color, alpha: 0.8 });
+    } else if (borrowed) {
+      // Same art as another army on the field: the banner colour has to do the telling apart.
+      g.ellipse(0, 0, rx * 0.9, ry * 0.9).fill({ color, alpha: 0.35 });
+      g.ellipse(0, 0, rx * 0.9, ry * 0.9).stroke({ width: 3.5, color, alpha: 0.95 });
     } else {
       g.ellipse(0, 0, rx * 0.8, ry * 0.8).stroke({ width: 2, color, alpha: 0.5 });
     }

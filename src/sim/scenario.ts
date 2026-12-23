@@ -1,11 +1,11 @@
-import { MAP_DIMENSIONS, type Difficulty, type GameConfig } from '../app/config';
+import { MAP_DIMENSIONS, sideRealms, type Difficulty, type GameConfig } from '../app/config';
 import { nearestPassable } from './pathfinding';
 import { spawn } from './entities';
-import { createWorld, thirdRealm, type World } from './world';
+import { createWorld, warbandRealm, type World } from './world';
 import { updateVision } from './vision';
 import { UNITS } from '../data/defs';
 
-/** Income multiplier applied to the computer opponent. */
+/** Income multiplier applied to every computer opponent. */
 export const DIFFICULTY_INCOME: Record<Difficulty, number> = { recruit: 0.75, warlord: 1, tyrant: 1.3 };
 
 const START_ARMY = ['flanker', 'flanker', 'royal_guard', 'royal_guard'];
@@ -24,24 +24,27 @@ function placeArmy(world: World, owner: number, ids: string[], cx: number, cy: n
   });
 }
 
-/** Everything a fresh skirmish needs: map, both players, starting carriers and small armies, warbands. */
+/** Everything a fresh skirmish needs: map, every side, starting carriers and small armies, warbands. */
 export function createSkirmish(config: GameConfig): World {
+  const realms = sideRealms(config);
   const world = createWorld({
     seed: config.seed,
     size: MAP_DIMENSIONS[config.mapSize],
-    realms: [config.playerRealm, config.enemyRealm],
-    neutralRealm: config.neutrals ? thirdRealm(config.playerRealm, config.enemyRealm) : null,
+    realms,
+    neutralRealm: config.neutrals ? warbandRealm(realms) : null,
     fog: config.fog,
     resources: config.startingResources,
   });
-  const [a, b] = world.map.starts;
-  if (!a || !b) throw new Error('map has no start positions');
-  spawn(world, 0, 'siege_corps', a.x, a.y);
-  placeArmy(world, 0, START_ARMY, a.x, a.y, b);
-  spawn(world, 1, 'siege_corps', b.x, b.y);
-  placeArmy(world, 1, START_ARMY, b.x, b.y, a);
-  const enemy = world.players[1];
-  if (enemy) enemy.incomeMult = DIFFICULTY_INCOME[config.difficulty];
+  const { starts, width, height } = world.map;
+  realms.forEach((_, id) => {
+    const at = starts[id];
+    if (!at) throw new Error('map has no start position for every side');
+    spawn(world, id, 'siege_corps', at.x, at.y);
+    // Armies face the opposite corner.
+    placeArmy(world, id, START_ARMY, at.x, at.y, { x: width - 1 - at.x, y: height - 1 - at.y });
+    const p = world.players[id];
+    if (p && id > 0) p.incomeMult = DIFFICULTY_INCOME[config.difficulty];
+  });
   updateVision(world);
   return world;
 }

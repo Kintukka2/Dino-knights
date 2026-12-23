@@ -15,10 +15,11 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Menu: **Skirmish** (pick your realm, the enemy realm, difficulty, map size, seed), **Campaign** (three missions that
+Menu: **Skirmish** (pick your realm, one to three opponents and their realms, difficulty, map size, seed), **Campaign** (three missions that
 teach the game), **Codex** (every unit, tier and the damage matrix), **Help**, **Settings**, **Credits**.
 
 Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a skirmish directly.
+Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
 
 ### Controls
 

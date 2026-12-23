@@ -198,7 +198,7 @@ describe('counters and tactics', () => {
     const baseline = unitWeights(mind, w, 3);
     const seed = (defId: string, n: number): void => {
       mind.seenUnits.clear();
-      for (let i = 0; i < n; i++) mind.seenUnits.set(1000 + i, { id: 1000 + i, defId, x: 30, y: 30, tick: w.tick, tier: 1, hpFrac: 1 });
+      for (let i = 0; i < n; i++) mind.seenUnits.set(1000 + i, { owner: 1, id: 1000 + i, defId, x: 30, y: 30, tick: w.tick, tier: 1, hpFrac: 1 });
     };
     seed('skyback', 6);
     const vsAir = unitWeights(mind, w, 3);
