@@ -28,6 +28,7 @@ export interface REntity {
 export interface RPlayer {
   id: number;
   realm: 'crown' | 'horde' | 'marsh';
+  color?: number;
   isNeutral?: boolean;
 }
 

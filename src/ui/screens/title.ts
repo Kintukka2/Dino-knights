@@ -5,7 +5,7 @@ import { focusFirst } from './common';
 import type { ScreenContext, ScreenId, ScreenInstance } from './types';
 
 const ITEMS: { id: ScreenId; label: string; icon: IconName; hint: string }[] = [
-  { id: 'skirmish', label: 'Skirmish', icon: 'play', hint: 'One map, one enemy realm' },
+  { id: 'skirmish', label: 'Skirmish', icon: 'play', hint: 'One map, up to three enemies' },
   { id: 'campaign', label: 'Campaign', icon: 'flag', hint: 'Missions in order' },
   { id: 'codex', label: 'Codex', icon: 'book', hint: 'Units, bases, realms, damage' },
   { id: 'help', label: 'Help', icon: 'help', hint: 'Controls and core rules' },

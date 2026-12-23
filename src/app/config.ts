@@ -13,6 +13,8 @@ export interface GameConfig {
   mapSize: MapSize;
   playerRealm: Realm;
   enemyRealm: Realm;
+  /** realms of the second and third opponents; empty for a duel. Every side fights every other. */
+  extraEnemies: Realm[];
   difficulty: Difficulty;
   /** fog of war and shroud */
   fog: boolean;
@@ -27,11 +29,17 @@ export const DEFAULT_CONFIG: GameConfig = {
   mapSize: 'medium',
   playerRealm: 'crown',
   enemyRealm: 'horde',
+  extraEnemies: [],
   difficulty: 'warlord',
   fog: true,
   neutrals: true,
   startingResources: 'standard',
 };
+
+export const MAX_OPPONENTS = 3;
+
+/** Every fighting side's realm, indexed by player id: the player first, then the opponents. */
+export const sideRealms = (c: GameConfig): Realm[] => [c.playerRealm, c.enemyRealm, ...c.extraEnemies.slice(0, MAX_OPPONENTS - 1)];
 
 export interface PlayerStats {
   unitsTrained: number;

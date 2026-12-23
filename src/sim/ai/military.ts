@@ -244,8 +244,13 @@ function gather(m: Mind, world: World, issue: Issue): void {
   }
 }
 
+const WOUNDED_LIMIT = 12;
+
 function retreatHurt(m: Mind, issue: Issue): void {
   if (m.profile.retreatBelow <= 0) return;
+  // Units never heal, so a crowd of wounded would fill the population cap for good. Enough of them go back to the line.
+  const resting = [...m.roles].filter(([, r]) => r.role === 'hurt').map(([id]) => id);
+  if (resting.length >= WOUNDED_LIMIT) for (const id of resting) m.roles.delete(id);
   const hurt: number[] = [];
   for (const u of m.snap.units) {
     if (!isMilitary(u.defId) || u.defId === 'shade_agent') continue;
@@ -434,7 +439,8 @@ function assault(m: Mind, world: World, issue: Issue, mar: March, members: Entit
     }
   }
   if (!tb) {
-    const tileSeen = tdist(c, mar.target) < 9;
+    // A base we have just captured is as good as reached, however spread out the army is.
+    const tileSeen = tdist(c, mar.target) < 9 || m.snap.bases.some((b) => tdist(at(b), mar.target) < 4);
     if (tileSeen) {
       // We are standing on the spot and there is no base: it is gone, or was never there.
       m.cleared.push({ ...mar.target });

@@ -15,6 +15,7 @@ export interface Pt {
 /** Last sighting of an enemy or neutral entity. Positions are tiles. */
 export interface Seen {
   id: number;
+  owner: number;
   defId: string;
   x: number;
   y: number;
@@ -84,8 +85,10 @@ export class Mind {
   readonly difficulty: Difficulty;
   readonly profile: Profile;
   readonly rng: Rng;
-  enemyId = -1;
+  /** every opposing side and where it started; sides that are out are dropped */
+  rivals: { id: number; start: Pt }[] = [];
   myStart: Pt;
+  /** start of the rival this side is currently planning against */
   enemyStart: Pt;
   snap: Snapshot = { tick: -1, carriers: [], bases: [], units: [], enemyUnits: [], enemyBases: [], neutrals: [] };
   seenUnits = new Map<number, Seen>();
@@ -142,15 +145,23 @@ export class Mind {
       }
     }
     this.myStart = { x: mine.x, y: mine.y };
-    const other = starts.find((s) => s.x !== mine.x || s.y !== mine.y) ?? mine;
-    this.enemyStart = { x: other.x, y: other.y };
+    const sides = world.players.filter((p) => !p.isNeutral).length;
+    // Each side opens against a different rival, so opponents never all begin by planning against the same one.
+    const shift = 1 + (world.seed % Math.max(1, sides - 1));
+    for (let i = 0; i < sides - 1; i++) {
+      const id = (player + ((shift - 1 + i) % (sides - 1)) + 1) % sides;
+      const s = starts[id] ?? mine;
+      const at = s.x === mine.x && s.y === mine.y ? (starts[player] ?? mine) : s;
+      this.rivals.push({ id, start: { x: at.x, y: at.y } });
+    }
+    this.enemyStart = { ...(this.rivals[0]?.start ?? this.myStart) };
     this.staging = { x: mine.x, y: mine.y };
-    this.enemyId = world.players.findIndex((p) => p.id !== player && !p.isNeutral);
   }
 
   /** Rebuild the per-think snapshot and update memory. Idempotent within a tick. */
   observe(world: World): void {
     if (this.snap.tick === world.tick) return;
+    this.dropBeaten(world);
     const me = this.player;
     const s: Snapshot = { tick: world.tick, carriers: [], bases: [], units: [], enemyUnits: [], enemyBases: [], neutrals: [] };
     const visible = new Set<number>();
@@ -166,7 +177,7 @@ export class Mind {
       if (!owner || owner.eliminated) continue;
       if (!isEntityVisibleTo(world, e, me)) continue;
       visible.add(e.id);
-      const seen: Seen = { id: e.id, defId: e.defId, x: tx(e), y: ty(e), tick: world.tick, tier: e.tier, hpFrac: e.hp / Math.max(1, e.maxHp) };
+      const seen: Seen = { id: e.id, owner: e.owner, defId: e.defId, x: tx(e), y: ty(e), tick: world.tick, tier: e.tier, hpFrac: e.hp / Math.max(1, e.maxHp) };
       if (owner.isNeutral) {
         s.neutrals.push(e);
         this.seenNeutral.set(e.id, seen);
@@ -187,6 +198,20 @@ export class Mind {
     s.bases.sort((a, b) => a.id - b.id);
     this.snap = s;
     this.forget(world, visible);
+  }
+
+  /** Forget sides that are out, and turn to the next rival once the current one is gone or its start is known to be empty. */
+  private dropBeaten(world: World): void {
+    const out = (id: number): boolean => world.players[id]?.eliminated ?? true;
+    if (this.rivals.some((r) => out(r.id))) {
+      this.rivals = this.rivals.filter((r) => !out(r.id));
+      for (const seen of [this.seenUnits, this.seenBases]) for (const [id, s] of seen) if (out(s.owner)) seen.delete(id);
+    }
+    const open = (r: { start: Pt }): boolean => this.cleared.every((c) => tdist(c, r.start) > 6);
+    const now = this.rivals.find((r) => tdist(r.start, this.enemyStart) < 1);
+    if (now && (this.rivals.length < 2 || open(now))) return;
+    const next = this.rivals.find(open) ?? now ?? this.rivals[0];
+    if (next) this.enemyStart = { ...next.start };
   }
 
   private tileVisible(world: World, p: Pt): boolean {
@@ -230,14 +255,14 @@ export class Mind {
     return this.march?.ids.has(id) ?? false;
   }
 
-  /** Estimated enemy fighting value from recent sightings. */
+  /** Estimated fighting value of the strongest rival, from recent sightings. */
   enemyValue(tick: number): number {
-    let v = 0;
+    const v = new Map<number, number>();
     for (const s of this.seenUnits.values()) {
       if (tick - s.tick > FORGET_UNITS || !isMilitary(s.defId)) continue;
-      v += unitValue(s.defId) * (0.4 + 0.6 * s.hpFrac);
+      v.set(s.owner, (v.get(s.owner) ?? 0) + unitValue(s.defId) * (0.4 + 0.6 * s.hpFrac));
     }
-    return v;
+    return Math.max(0, ...v.values());
   }
 
   /** Recent enemy units by def id. */

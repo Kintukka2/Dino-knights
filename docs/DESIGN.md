@@ -67,7 +67,7 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 ## Modes
 
-- **Skirmish.** Choose both realms, difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
+- **Skirmish.** Choose your realm, one to three opponents (a free-for-all: every army fights every other), difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
   neutrals and a rich start.
 - **Campaign.** Three missions: First Roots (Crown, tutorial), The Raid (Horde, harass and capture), Citadel War (Marsh,
   a full game).

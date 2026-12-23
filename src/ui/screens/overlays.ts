@@ -1,6 +1,7 @@
 import { REALMS } from '../../data/defs';
 import type { Realm } from '../../data/defs';
-import type { GameSummary } from '../../app/config';
+import { sideRealms, type GameSummary } from '../../app/config';
+import { bannerColors } from '../../sim/world';
 import { h, mmss } from '../kit/h';
 import { Button, Modal, Badge, Kbd } from '../kit/components';
 import { settings } from '../kit/settings';
@@ -111,7 +112,7 @@ const ROWS: { key: keyof GameSummary['stats'][number]; label: string; lowerIsBet
 export function reasonLine(s: GameSummary): string {
   const t = mmss(s.ticks / 20);
   if (s.outcome === 'victory') {
-    return s.reason === 'objective' ? `The last objective was met at ${t}.` : `Their last Siege Corps fell at ${t}.`;
+    return s.reason === 'objective' ? `The last objective was met at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'Their last'} Siege Corps fell at ${t}.`;
   }
   return s.reason === 'resign' ? `You resigned at ${t}.` : `Your last base fell at ${t}.`;
 }
@@ -123,7 +124,7 @@ function tick(el: HTMLElement, to: number, ms: number): void {
   }
   const t0 = performance.now();
   const step = (now: number) => {
-    const p = Math.min(1, (now - t0) / ms);
+    const p = Math.max(0, Math.min(1, (now - t0) / ms));
     el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
     if (p < 1) requestAnimationFrame(step);
   };
@@ -140,15 +141,15 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
   let primary: HTMLElement | null = null;
 
   const build = (s: GameSummary) => {
-    const you = s.stats[0];
-    const them = s.stats[1];
+    const realms = sideRealms(s.config);
+    const banners = bannerColors(realms);
+    const many = realms.length > 2;
     const youRealm = s.config.playerRealm;
-    const foeRealm = s.config.enemyRealm;
     const win = s.outcome === 'victory';
     setRealm(youRealm);
     const table = h(
       'table',
-      { class: 'dk-over__table' },
+      { class: `dk-over__table ${many ? 'is-many' : ''}` },
       h(
         'thead',
         null,
@@ -156,24 +157,24 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
           'tr',
           null,
           h('th', { scope: 'col' }, ''),
-          h('th', { scope: 'col', class: 'is-you' }, h('span', { class: 'dk-over__who', 'data-realm': youRealm }, realmMark(services, youRealm), 'You'), h('span', { class: 'dk-over__realm' }, REALMS[youRealm].name)),
-          h('th', { scope: 'col', class: 'is-foe' }, h('span', { class: 'dk-over__who', 'data-realm': foeRealm }, realmMark(services, foeRealm), 'Enemy'), h('span', { class: 'dk-over__realm' }, REALMS[foeRealm].name)),
+          ...realms.map((r, id) =>
+            h('th', { scope: 'col', class: id === 0 ? 'is-you' : 'is-foe' },
+              h('span', { class: 'dk-over__who', 'data-realm': r, style: banners[id] !== REALMS[r].color ? `color:#${(banners[id] as number).toString(16).padStart(6, '0')}` : '' }, realmMark(services, r), id === 0 ? 'You' : many ? `Enemy ${id}` : 'Enemy'),
+              h('span', { class: 'dk-over__realm' }, REALMS[r].name),
+            ),
+          ),
         ),
       ),
       h(
         'tbody',
         null,
         ...ROWS.map((r, i) => {
-          const a = you?.[r.key] ?? 0;
-          const b = them?.[r.key] ?? 0;
-          const better = a === b ? 0 : (a > b) !== !!r.lowerIsBetter ? 1 : 2;
-          const ca = h('td', { class: `num ${better === 1 ? 'is-better' : ''}` }, '0');
-          const cb = h('td', { class: `num ${better === 2 ? 'is-better' : ''}` }, '0');
-          window.setTimeout(() => {
-            tick(ca, a, 700);
-            tick(cb, b, 700);
-          }, 500 + i * 60);
-          return h('tr', null, h('th', { scope: 'row' }, r.label), ca, cb);
+          const vals = realms.map((_, id) => s.stats[id]?.[r.key] ?? 0);
+          const best = r.lowerIsBetter ? Math.min(...vals) : Math.max(...vals);
+          const tied = vals.every((v) => v === best);
+          const cells = vals.map((v) => h('td', { class: `num ${v === best && !tied ? 'is-better' : ''}` }, '0'));
+          window.setTimeout(() => cells.forEach((c, id) => tick(c, vals[id] as number, 700)), 500 + i * 60);
+          return h('tr', null, h('th', { scope: 'row' }, r.label), ...cells);
         }),
       ),
     );

@@ -80,6 +80,8 @@ export interface Entity {
 export interface Player {
   id: number;
   realm: Realm;
+  /** banner colour: the realm's own, unless another side already flies it (presentation only) */
+  color: number;
   feed: number;
   iron: number;
   pop: number;

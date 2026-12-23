@@ -27,30 +27,41 @@ export const emptyStats = (): PlayerStats => ({
 export interface WorldOptions {
   seed: number;
   size?: number;
-  /** [player, enemy] */
-  realms: [Realm, Realm];
+  /** one per side, 2 to 4: the player, then the opponents */
+  realms: Realm[];
   /** realm whose art the neutral warbands use; null for no neutrals */
   neutralRealm?: Realm | null;
   fog?: boolean;
   resources?: 'standard' | 'rich';
 }
 
-/** The third realm, so warbands look different from both armies. */
-export function thirdRealm(a: Realm, b: Realm): Realm {
+/** The realm whose art the warbands use: one nobody plays, or failing that, one the player does not. */
+export function warbandRealm(sides: readonly Realm[]): Realm {
   const order: Realm[] = ['horde', 'marsh', 'crown'];
-  return order.find((r) => r !== a && r !== b) ?? 'horde';
+  return order.find((r) => !sides.includes(r)) ?? order.find((r) => r !== sides[0]) ?? 'horde';
+}
+
+/** Violet, amber and rose: banners for sides whose realm colour is already taken. */
+const SPARE_COLORS = [0x9a5bd0, 0xe0a030, 0xd8689c];
+const WARBAND_COLOR = 0x9c9484;
+
+/** A distinct banner colour per side, so two armies of the same realm can be told apart. */
+export function bannerColors(sides: readonly Realm[]): number[] {
+  let spare = 0;
+  return sides.map((r, i) => (sides.indexOf(r) === i ? REALMS[r].color : (SPARE_COLORS[spare++ % SPARE_COLORS.length] as number)));
 }
 
 export function createWorld(opts: WorldOptions): World {
-  const map = generateMap(opts.seed, opts.size ?? 64);
+  const map = generateMap(opts.seed, opts.size ?? 64, opts.realms.length);
+  const colors = bannerColors(opts.realms);
   const res = START_RESOURCES[opts.resources ?? 'standard'];
   const players: Player[] = opts.realms.map((realm, id) => ({
-    id, realm, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
+    id, realm, color: colors[id] as number, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
   }));
   let neutral = -1;
   if (opts.neutralRealm) {
     neutral = players.length;
-    players.push({ id: neutral, realm: opts.neutralRealm, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
+    players.push({ id: neutral, realm: opts.neutralRealm, color: opts.realms.includes(opts.neutralRealm) ? WARBAND_COLOR : REALMS[opts.neutralRealm].color, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
   }
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,

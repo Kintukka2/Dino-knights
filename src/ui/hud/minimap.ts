@@ -1,4 +1,3 @@
-import { REALMS } from '../../data/defs';
 import type { CommandMode } from '../../game';
 import { CLIFF, GRASS, WATER, type GameMap } from '../../sim/map';
 import { toTiles } from '../../sim/core';
@@ -146,7 +145,7 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
       }
       const c = toPx(toTiles(e.x), toTiles(e.y));
       const own = e.owner === me;
-      g.fillStyle = owner.isNeutral ? p.neutral : hex(REALMS[owner.realm].color);
+      g.fillStyle = owner.isNeutral ? p.neutral : hex(owner.color);
       const r = Math.max(2, scale * 0.6);
       g.fillRect(c.x - r, c.y - r, r * 2, r * 2);
       g.strokeStyle = own ? p.ink : owner.isNeutral ? '#000000a0' : p.danger;
@@ -161,7 +160,7 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
       const owner = world.players[e.owner];
       if (!owner) continue;
       const c = toPx(toTiles(e.x), toTiles(e.y));
-      const col = owner.isNeutral ? p.neutral : hex(REALMS[owner.realm].color);
+      const col = owner.isNeutral ? p.neutral : hex(owner.color);
       const own = e.owner === me;
       if (isBase(e)) {
         const s = 11;

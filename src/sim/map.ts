@@ -52,11 +52,38 @@ export function terrainAt(m: GameMap, x: number, y: number): number {
   return inBounds(m, x, y) ? (m.terrain[tileIndex(m, x, y)] ?? CLIFF) : CLIFF;
 }
 
+/** Cut a pass through lakes and cliffs from any start that has no land route to the first one. */
+export function joinStarts(terrain: Uint8Array, width: number, height: number, starts: readonly { x: number; y: number }[]): void {
+  const home = starts[0];
+  if (!home) return;
+  for (const s of starts.slice(1)) {
+    const seen = new Uint8Array(width * height);
+    const queue = [home.y * width + home.x];
+    seen[queue[0] as number] = 1;
+    for (let i = 0; i < queue.length; i++) {
+      const t = queue[i] as number;
+      const x = t % width;
+      for (const n of [x > 0 ? t - 1 : -1, x < width - 1 ? t + 1 : -1, t - width, t + width]) {
+        if (n < 0 || n >= seen.length || seen[n] || terrain[n] !== GRASS) continue;
+        seen[n] = 1;
+        queue.push(n);
+      }
+    }
+    if (seen[s.y * width + s.x]) continue;
+    const steps = Math.max(Math.abs(home.x - s.x), Math.abs(home.y - s.y));
+    for (let i = 0; i <= steps; i++) {
+      const cx = s.x + Math.round(((home.x - s.x) * i) / steps);
+      const cy = s.y + Math.round(((home.y - s.y) * i) / steps);
+      for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) if (inBounds({ width, height }, x, y)) terrain[y * width + x] = GRASS;
+    }
+  }
+}
+
 /**
  * Seeded procedural map: lakes, cliff ridges, resource clusters, neutral camps, and
- * guaranteed-clear start areas. Integer maths and a seeded RNG only, so it is identical on every engine.
+ * guaranteed-clear start areas, one corner per side (2 to 4). Integer maths and a seeded RNG only, so it is identical on every engine.
  */
-export function generateMap(seed: number, size = 64): GameMap {
+export function generateMap(seed: number, size = 64, sides = 2): GameMap {
   const width = size;
   const height = size;
   const dims = { width, height };
@@ -66,7 +93,9 @@ export function generateMap(seed: number, size = 64): GameMap {
   const starts = [
     { x: 9, y: height - 10 },
     { x: width - 10, y: 9 },
-  ];
+    { x: 9, y: 9 },
+    { x: width - 10, y: height - 10 },
+  ].slice(0, Math.max(2, sides));
   const nearStart = (x: number, y: number, r: number) => starts.some((s) => (s.x - x) ** 2 + (s.y - y) ** 2 <= r * r);
 
   // Lakes (noisy discs)
@@ -162,11 +191,12 @@ export function generateMap(seed: number, size = 64): GameMap {
   }
   const validCamps: Camp[] = [];
   for (const c of camps) {
-    // Starting armies stand up to 8 tiles out and camps aggro at 7, so keep camps well clear of both starts.
+    // Starting armies stand up to 8 tiles out and camps aggro at 7, so keep camps well clear of every start.
     if (nearStart(c.x, c.y, 17)) continue;
     if (!inBounds(dims, c.x, c.y)) continue;
     for (let y = c.y - 2; y <= c.y + 2; y++) for (let x = c.x - 2; x <= c.x + 2; x++) if (inBounds(dims, x, y)) terrain[y * width + x] = GRASS;
     validCamps.push(c);
   }
+  if (starts.length > 2) joinStarts(terrain, width, height, starts);
   return { width, height, terrain, blocked: new Uint8Array(width * height), nodes, starts, camps: validCamps };
 }
