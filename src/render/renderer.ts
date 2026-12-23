@@ -11,6 +11,7 @@ import { DecorLayer } from './decorLayer';
 import { FogLayer } from './fog';
 import { Fx } from './fx';
 import { Puppet, gaitFor, gaitFreq } from './gait';
+import { HarvestLayer } from './harvest';
 import { NodeLayer } from './nodes';
 import { TILE, TerrainLayer } from './terrainLayer';
 
@@ -91,6 +92,7 @@ export class GameRenderer {
   private terrain = new TerrainLayer();
   private groundDecor = new Container();
   private zoneLayer = new Container();
+  readonly harvest = new HarvestLayer();
   private shadowLayer = new Container();
   private entityLayer = new Container();
   private decor = new DecorLayer(this.entityLayer, this.groundDecor);
@@ -129,7 +131,7 @@ export class GameRenderer {
     this.entityLayer.sortableChildren = true;
     this.shadowTex = shadowTexture();
     this.world.addChild(
-      this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.shadowLayer,
+      this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.harvest.container, this.shadowLayer,
       this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container,
     );
     this.app.stage.addChild(this.world, this.atmosphere.screen, this.overlay);
@@ -275,6 +277,7 @@ export class GameRenderer {
     this.terrain.update(timeMs);
     this.decor.update(timeMs, rect);
     this.nodes.update(timeMs, dtMs);
+    this.harvest.update(rg, dtMs, this.camera.zoom);
     this.syncEntities(rg, timeMs, dt, vis);
     this.fx.update(dtMs);
     this.atmosphere.update(timeMs, dtMs, this.app.screen.width, this.app.screen.height, this.quality.particles);

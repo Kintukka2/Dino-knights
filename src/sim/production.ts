@@ -145,6 +145,12 @@ export function stepProduction(world: World, base: Entity): void {
   }
 }
 
+/** Does a base standing here, at this tier, harvest this node? The renderer draws its supply lines from the same rule. */
+export function harvests(base: { x: number; y: number; tier: number }, node: { x: number; y: number; amount: number }): boolean {
+  const tier = BASE_TIERS[base.tier - 1];
+  return !!tier && node.amount > 0 && distMT(base, { x: toMT(node.x + 0.5), y: toMT(node.y + 0.5) }) <= tier.buildRadius * MT;
+}
+
 /** Once per second: planted bases harvest every node inside their build radius. */
 export function stepEconomy(world: World): void {
   const ids = [...world.entities.keys()].sort((a, b) => a - b);
@@ -159,8 +165,7 @@ export function stepEconomy(world: World): void {
     let feed = 0;
     let iron = 0;
     for (const node of world.map.nodes) {
-      if (node.amount <= 0) continue;
-      if (distMT(e, { x: toMT(node.x + 0.5), y: toMT(node.y + 0.5) }) > tier.buildRadius * MT) continue;
+      if (!harvests(e, node)) continue;
       const take = Math.min(node.amount, rate);
       node.amount -= take;
       if (node.kind === 'feed') feed += take;
