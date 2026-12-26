@@ -129,7 +129,7 @@ These are the mistakes we made before. Look for them when you review.
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
 - Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
-- Tagline: "Plant a fortress on a dinosaur. Take theirs." The README uses it too, so change both or neither.
+- Tagline: "Your fortress rides a dinosaur. Plant it, then take theirs." The README uses it too, so change both or neither.
 - Touch wording: `src/ui/kit/touch.ts` swaps "press P" for "tap Plant". Read a new hint both ways.
 
 ## Before you commit
