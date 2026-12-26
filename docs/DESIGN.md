@@ -67,10 +67,13 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 
 ## Modes
 
-- **Skirmish.** Choose your realm, one to three opponents (a free-for-all: every army fights every other), difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
+- **Custom battle.** Choose your realm, one to three opponents (a free-for-all: every army fights every other), difficulty (recruit, warlord, tyrant), map size (48, 64 or 96 tiles), seed, fog,
   neutrals and a rich start.
-- **Campaign.** Three missions: First Roots (Crown, tutorial), The Raid (Horde, harass and capture), Citadel War (Marsh,
-  a full game).
+- **Campaign.** Five missions in teaching order: First Roots (Crown, guided step by step), Hold the Line (Crown, five waves),
+  The Raid (Horde, capture), The Hunt (Horde, three camps against the clock), Citadel War (Marsh, a full war). Three stars
+  each: win, win inside par, meet a bonus objective.
+- **Last Stand.** One base against growing waves. A champion leads every fifth. The best wave is saved.
+- **Quick battle.** One enemy, small map, random seed. Difficulty follows the player's results.
 - **Replay.** Every game replays exactly from its seed, settings and human command log, at up to 8x.
 
 ## Architecture
@@ -93,3 +96,15 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
 - No unit abilities beyond the passive traits.
 - No hotseat or network multiplayer, though the deterministic core is built for it.
 - Walk and run animation is procedural deformation of a single painted pose, not authored frames.
+
+## What keeps a battle interesting
+
+- **Champion** (`src/data/champions.ts`, `src/sim/champion.ts`). One per side, five levels, three powers. A kill within 9 tiles
+  is worth a tenth of the victim's cost in experience. Falling costs time, never the game.
+- **Decrees** (`src/data/decrees.ts`, `src/sim/decrees.ts`). Three choices at each new tier. The sim draws the offer from its
+  own RNG and the choice is a command, so replays hold. The computer player chooses too.
+- **Veterans and recovery.** Two, five and nine kills give ranks. Units out of combat heal beside a planted base.
+- **Waves** (`src/sim/siege.ts`). A budget that grows per wave, spent on a roster that widens.
+- **Guide** (`src/campaign/advice.ts`). One instruction at a time, a ring on the button it means and an arrow in the world.
+  Settings can turn tips off for battles and Last Stand.
+- **Walking means fighting.** A right-click is an attack-move. A second click, or a click away from nearby enemies, runs.

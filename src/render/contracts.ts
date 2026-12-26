@@ -23,6 +23,11 @@ export interface REntity {
   hitFlash?: number;
   cooldown?: number;
   target?: number;
+  /** veteran rank, 0 to 3 */
+  rank?: number;
+  /** ticks: frozen by Roar, or fighting harder under Banner, until then */
+  frozenUntil?: number;
+  ralliedUntil?: number;
 }
 
 export interface RPlayer {
@@ -30,6 +35,7 @@ export interface RPlayer {
   realm: 'crown' | 'horde' | 'marsh';
   color?: number;
   isNeutral?: boolean;
+  champion?: { level: number } | null;
 }
 
 export interface RWorld {
@@ -49,6 +55,8 @@ export interface GameLike {
   readonly alpha: number;
   readonly localPlayer: number;
   readonly selected: Set<number>;
+  /** where the current guide step points, in tiles */
+  readonly guide?: { point: { x: number; y: number } | null } | null;
 }
 
 export interface RGame {
@@ -56,6 +64,7 @@ export interface RGame {
   alpha: number;
   localPlayer: number;
   selected: Set<number>;
+  guide?: { point: { x: number; y: number } | null } | null;
 }
 
 export function asRGame(g: GameLike): RGame {

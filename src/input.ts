@@ -1,3 +1,4 @@
+import { isRetreat } from './orders';
 import { UNITS } from './data/defs';
 import type { Game } from './game';
 import { GameRenderer } from './render/renderer';
@@ -67,6 +68,26 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
 
   const playerOrder = (): Entity[] => game.selectedEntities();
 
+  let lastWalk = { t: 0, x: 0, y: 0 };
+  /**
+   * Send units to a point. They fight whatever they meet, because that is what people expect of an army; a second
+   * click on the same spot, or a click that leads away from a fight, makes them run instead.
+   */
+  const walk = (units: Entity[], x: number, y: number): void => {
+    if (units.length === 0) return;
+    const now = performance.now();
+    const again = now - lastWalk.t < DOUBLE_CLICK_MS && Math.hypot(x - lastWalk.x, y - lastWalk.y) < 1.5 * MT;
+    lastWalk = { t: now, x, y };
+    const run = again || isRetreat(game, units, x, y);
+    const player = game.localPlayer;
+    // Agents break cloak when they fight, so they never pick one on the way.
+    const quiet = run ? units : units.filter((e) => e.defId === 'shade_agent' || UNITS[e.defId]?.isCarrier);
+    const bold = units.filter((e) => !quiet.includes(e));
+    if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y });
+    if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y });
+    if (again) game.toast?.('Running. They will not stop to fight.', 'info');
+  };
+
   /** Right-click context order. */
   const contextOrder = (sx: number, sy: number, sel = playerOrder(), minRadius = 0): void => {
     if (sel.length === 0) return;
@@ -92,8 +113,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       return;
     }
     for (const b of planted) game.issue({ type: 'rally', player: p, baseId: b.id, x: toMT(t.x), y: toMT(t.y) });
-    const moveIds = movers.filter((e) => !planted.includes(e)).map((e) => e.id);
-    if (moveIds.length > 0) game.issue({ type: 'move', player: p, ids: moveIds, x: toMT(t.x), y: toMT(t.y) });
+    walk(movers.filter((e) => !planted.includes(e)), toMT(t.x), toMT(t.y));
   };
 
   const modeClick = (sx: number, sy: number, additive: boolean, minRadius = 0): boolean => {
@@ -232,6 +252,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
       else {
         const t = view.screenToTile(ev.clientX, ev.clientY);
         const hit = pickEntity(game, t.x, t.y, 'any');
+        game.hover = ev.target === canvas ? (hit?.id ?? 0) : 0;
         opts.onCursor(hit && hit.owner !== game.localPlayer && game.selected.size > 0 ? 'crosshair' : hit ? 'pointer' : 'default');
       }
     }
@@ -268,6 +289,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
   const onContext = (ev: Event): void => ev.preventDefault();
   const onLeave = (): void => {
     mouse.inside = false;
+    game.hover = 0;
   };
 
   const isTyping = (ev: KeyboardEvent): boolean => {

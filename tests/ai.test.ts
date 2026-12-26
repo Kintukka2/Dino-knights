@@ -83,14 +83,14 @@ describe('opening and build order', () => {
     for (const realm of REALMS) {
       for (const seed of [1, 2]) {
         const r = game(realm, realm, seed);
-        if (r.over) continue;
+        // Champions make games decisive enough that several end before minute 12, so ended games count too.
         for (const ai of r.ais) {
           games++;
           if (mindOf(ai).stats.waves >= 1) launched++;
         }
       }
     }
-    expect(games).toBeGreaterThanOrEqual(4);
+    expect(games).toBe(12);
     expect(launched / games).toBeGreaterThanOrEqual(0.8);
   }, 120000);
 });

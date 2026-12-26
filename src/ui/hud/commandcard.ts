@@ -7,26 +7,26 @@ import type { Component, HudCtx } from './component';
 import { bar, img, kbd, setText, toggle } from './dom';
 import { hudIcon, type HudIconName } from './icons';
 import {
-  QUEUE_SLOTS, activeSubgroup, buildSubgroups, cardLayout, fmtSecs, queueProgress, secs, trainStats, upgradeInfo,
+  GRID_KEYS, QUEUE_SLOTS, activeSubgroup, beatenBy, beats, buildSubgroups, cardLayout, fmtSecs, queueProgress, secs, tierName, trainStats, upgradeInfo,
   type ActionId, type CardSlot, type Subgroup,
 } from './logic';
 import { trainCost } from '../../sim/world';
 
 const ACTION_META: Record<Exclude<ActionId, 'train'>, { icon: HudIconName; label: string; title: string; body: string }> = {
   move: { icon: 'move', label: 'Move', title: 'Move', body: 'Right-click the map or the minimap to send the selection there.' },
-  attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Walk to the point you click and fight anything met on the way. Esc cancels.' },
+  attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click a point: units walk there and fight anything they meet. A plain right-click does the same.' },
   stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Drop the current order and hold position.' },
   capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy planted base. Shade Agents standing beside it flip it to your side.' },
   plant: { icon: 'plant', label: 'Plant', title: 'Plant base', body: 'Takes 3 seconds. A planted Siege Corps harvests nearby nodes, trains units and shoots back.' },
   unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. The Siege Corps can walk again, but cannot train or harvest while it does.' },
   upgrade: { icon: 'upgrade', label: 'Upgrade', title: 'Upgrade base', body: 'Raises the tier and unlocks heavier units.' },
-  rally: { icon: 'rally', label: 'Rally', title: 'Set rally point', body: 'New units walk to the point you click on the map or the minimap.' },
+  rally: { icon: 'rally', label: 'Rally', title: 'Set rally point', body: 'New units go to the point you click on the map or the minimap.' },
 };
 
 function slotSig(s: CardSlot, ctx: HudCtx): string {
   const p = ctx.game.world.players[ctx.game.localPlayer];
   const cost = s.defId ? trainCost(ctx.game.world, ctx.game.localPlayer, s.defId) : null;
-  const short = cost && p ? `${p.feed < cost.feed ? 'f' : ''}${p.iron < cost.iron ? 'i' : ''}` : '';
+  const short = cost && p ? `${cost.feed}/${cost.iron}${p.feed < cost.feed ? 'f' : ''}${p.iron < cost.iron ? 'i' : ''}` : '';
   return [s.kind, s.action ?? '', s.defId ?? '', s.hotkey, s.enabled ? 1 : 0, s.locked ? s.lockTier : 0, s.dim ? 1 : 0, s.toggled ? 1 : 0, short].join('|');
 }
 
@@ -34,6 +34,7 @@ export function createCommandCard(ctx: HudCtx): Component {
   const { game, services, sfx } = ctx;
   const realm = (): Realm => game.localRealm;
 
+  const shown = GRID_KEYS.length;
   const buttons: { btn: HTMLButtonElement; slot: CardSlot; sig: string }[] = [];
   const card = h('div', { class: 'hud-panel hud-panel--realm hud-card', role: 'toolbar', 'aria-label': 'Commands' });
   let activeSub: Subgroup | null = null;
@@ -56,6 +57,10 @@ export function createCommandCard(ctx: HudCtx): Component {
       ];
       if (def.attack) stats.push({ label: 'Damage', value: `${def.attack.damage} ${def.attack.damageType}` });
       stats.push({ label: 'Armor', value: def.armor });
+      const good = beats(def);
+      const bad = beatenBy(def);
+      if (good.length) stats.push({ label: 'Beats', value: good.join(', '), tone: 'ok' });
+      if (bad.length) stats.push({ label: 'Loses to', value: bad.join(', '), tone: 'danger' });
       return {
         title: `Train ${def.name}`, body: def.blurb, stats, hotkey: s.hotkey,
         note: s.reason ?? 'Shift-click queues up to five.',
@@ -82,6 +87,7 @@ export function createCommandCard(ctx: HudCtx): Component {
   function paint(btn: HTMLButtonElement, s: CardSlot): void {
     btn.className = 'cmd';
     btn.replaceChildren();
+    delete btn.dataset.coach;
     if (s.kind === 'empty') {
       btn.classList.add('is-empty');
       btn.tabIndex = -1;
@@ -97,16 +103,18 @@ export function createCommandCard(ctx: HudCtx): Component {
     if (s.dim) btn.classList.add('is-dim');
     if (s.toggled) btn.classList.add('is-toggled');
     btn.setAttribute('aria-disabled', String(!s.enabled));
+    btn.dataset.coach = s.kind === 'train' ? `train-${s.defId}` : (s.action ?? '');
     if (s.kind === 'train' && s.defId) {
       const def = UNITS[s.defId] as (typeof UNITS)[string];
       const p = game.world.players[game.localPlayer];
       btn.setAttribute('aria-label', `Train ${def.name}${s.hotkey ? ` (${s.hotkey})` : ''}${s.reason ? `. ${s.reason}` : ''}`);
       btn.append(img(services.spriteFor(def.id, realm()), 'cmd__img'));
       if (s.locked) {
-        btn.append(h('span', { class: 'cmd__lock', html: hudIcon('lock') }), h('span', { class: 'cmd__cost' }, `Tier ${s.lockTier}`));
+        btn.append(h('span', { class: 'cmd__lock', html: hudIcon('lock') }), h('span', { class: 'cmd__name' }, def.short ?? def.name), h('span', { class: 'cmd__cost' }, tierName(s.lockTier)));
       } else {
-        const c = def.cost;
+        const c = trainCost(game.world, game.localPlayer, def.id);
         btn.append(
+          h('span', { class: 'cmd__name' }, def.short ?? def.name),
           h('span', { class: 'cmd__cost' },
             h('i', { class: `f${p && p.feed < c.feed ? ' is-short' : ''}` }, String(c.feed)),
             h('i', { class: `i${p && p.iron < c.iron ? ' is-short' : ''}` }, String(c.iron))),
@@ -120,7 +128,7 @@ export function createCommandCard(ctx: HudCtx): Component {
     if (s.hotkey) btn.append(h('span', { class: 'cmd__key' }, kbd(s.hotkey)));
   }
 
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < shown; i++) {
     const btn = h('button', { type: 'button', class: 'cmd is-empty', tabindex: '-1' });
     const rec = { btn, slot: cardLayout(game, null)[i] as CardSlot, sig: '' };
     btn.addEventListener('mouseenter', () => rec.slot.kind !== 'empty' && sfx('hover'));
@@ -197,6 +205,7 @@ export function createCommandCard(ctx: HudCtx): Component {
       const key = `${sub?.key ?? ''}|${ents.length}|${game.commandMode}`;
       activeSub = sub;
       toggle(card, 'is-blank', !sub);
+      toggle(card, 'is-few', !!sub && sub.kind !== 'base');
       if (key !== lastKey || now - lastSlow > 120) {
         lastKey = key;
         lastSlow = now;

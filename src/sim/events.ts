@@ -3,6 +3,9 @@
 // `world.events` during a tick; Game drains the array after each tick and hands it to listeners.
 // Positions are in tiles (floats), owners are player ids. -1 is "nobody".
 
+import type { PowerId } from '../data/champions';
+import type { DecreeId } from '../data/decrees';
+
 export type SimEvent =
   | { type: 'attack'; attacker: number; target: number; defId: string; owner: number; x: number; y: number; tx: number; ty: number; ranged: boolean; splash: boolean }
   | { type: 'hit'; target: number; owner: number; x: number; y: number; amount: number; killed: boolean; structure: boolean }
@@ -21,6 +24,15 @@ export type SimEvent =
   | { type: 'bounty'; owner: number; feed: number; iron: number; x: number; y: number }
   | { type: 'alert'; owner: number; kind: 'base-attacked' | 'unit-attacked' | 'base-captured' | 'enemy-spotted' | 'low-pop' | 'cant-afford' | 'under-capture'; x: number; y: number }
   | { type: 'command'; owner: number; kind: 'move' | 'attackMove' | 'attack' | 'capture' | 'rally'; x: number; y: number; ids: number[] }
+  | { type: 'power'; id: number; owner: number; power: PowerId; x: number; y: number }
+  | { type: 'levelUp'; id: number; owner: number; level: number; x: number; y: number }
+  | { type: 'rankUp'; id: number; owner: number; rank: number; x: number; y: number }
+  | { type: 'championDown'; owner: number; seconds: number; x: number; y: number }
+  | { type: 'championBack'; id: number; owner: number; x: number; y: number }
+  | { type: 'decreeOffer'; owner: number }
+  | { type: 'decree'; owner: number; decree: DecreeId }
+  | { type: 'wave'; wave: number; boss: boolean; x: number; y: number }
+  | { type: 'waveCleared'; wave: number }
   | { type: 'eliminated'; player: number }
   | { type: 'gameOver'; winner: number; reason: 'elimination' | 'objective' | 'resign' };
 

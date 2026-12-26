@@ -1,6 +1,7 @@
 // Presentation effects driven by SimEvents: dust, sparks, projectiles, rings, embers, floating numbers.
 // Everything is pooled: particles live in fixed-capacity stores bound to pre-made sprites.
 import { Container, Rectangle, Sprite, Text, Texture } from 'pixi.js';
+import { RANK_NAMES, powerDef, type PowerId } from '../data/champions';
 import type { SimEvent } from '../sim/events';
 import { ParticleStore, type ParticleSpec } from './pool';
 import { TILE } from './terrainLayer';
@@ -170,7 +171,7 @@ function shade(color: number, k: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
-const COL = { dust: 0xb9a67e, dustDark: 0x8a7656, brass: 0xd9b46a, gold: 0xffc860, spark: 0xffd890, ember: 0xff9a3c, smoke: 0x4a4036, rubble: 0x7a6a56, teal: 0x6fd0c0, danger: 0xd9593c };
+const COL = { dust: 0xb9a67e, dustDark: 0x8a7656, brass: 0xd9b46a, gold: 0xffc860, spark: 0xffd890, ember: 0xff9a3c, smoke: 0x4a4036, rubble: 0x7a6a56, teal: 0x6fd0c0, danger: 0xd9593c, frost: 0x9fd0e8 };
 
 export class Fx {
   readonly ground = new Container();
@@ -361,8 +362,49 @@ export class Fx {
         this.ring(e.x, e.y, 90, 0.4, COL.brass, 0.6);
         this.dust(e.x, e.y, 5, 40, 30, COL.dust);
         break;
+      case 'power':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.power(e.x, e.y, e.power);
+        break;
+      case 'levelUp':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.flash(e.x, e.y, 260, COL.gold, 0.9);
+        this.ring(e.x, e.y, 200, 0.7, COL.gold, 0.9, true);
+        this.rise(e.x, e.y, 22, COL.gold, 120);
+        if (e.owner === this.localPlayer) this.floatText(e.x, e.y - 1, `Level ${e.level}`, COL.gold, `lv${e.id}`);
+        break;
+      case 'rankUp':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.rise(e.x, e.y, 8, COL.gold, 80);
+        if (e.owner === this.localPlayer) this.floatText(e.x, e.y - 0.6, RANK_NAMES[e.rank] ?? '', COL.gold, `rk${e.id}`);
+        break;
+      case 'championBack':
+        if (!this.seen(e.x, e.y, e.owner)) return;
+        this.flash(e.x, e.y, 300, COL.gold, 0.8);
+        this.ring(e.x, e.y, 220, 0.8, COL.gold, 0.9, true);
+        break;
       default:
         break;
+    }
+  }
+
+  /** The three champion powers. Ring sizes are true to the reach, so the picture is the rule. */
+  private power(tx: number, ty: number, id: PowerId): void {
+    const wide = powerDef(id).radius * 2 * TILE * (FRAME / 54);
+    if (id === 'stomp') {
+      this.ring(tx, ty, wide, 0.45, COL.dust, 1);
+      this.ring(tx, ty, wide * 0.7, 0.6, COL.brass, 0.7);
+      this.cracks(tx, ty, 12, wide * 0.45);
+      this.dust(tx, ty, 26, 230, 70, COL.dust);
+      this.chips(tx, ty, 16, COL.rubble, 60);
+      this.shake(0.7, tx, ty);
+    } else if (id === 'banner') {
+      this.ring(tx, ty, wide, 0.8, COL.gold, 0.9, true);
+      this.flash(tx, ty, 260, COL.gold, 0.7);
+      this.rise(tx, ty, 36, COL.gold, 110);
+    } else {
+      for (const k of [1, 0.72, 0.44]) this.ring(tx, ty, wide * k, 0.35 + k * 0.35, COL.frost, 0.9, true);
+      this.shake(0.4, tx, ty);
     }
   }
 
@@ -473,7 +515,7 @@ export class Fx {
   }
 
   private commandRipple(tx: number, ty: number, kind: string): void {
-    const color = kind === 'attack' || kind === 'attackMove' ? COL.danger : kind === 'capture' ? COL.teal : COL.brass;
+    const color = kind === 'attack' ? COL.danger : kind === 'capture' ? COL.teal : COL.brass;
     this.ring(tx, ty, kind === 'rally' ? 110 : 80, 0.5, color, 0.95);
     this.ring(tx, ty, kind === 'rally' ? 70 : 46, 0.38, color, 0.7);
     this.spawnGround({ x: tx * TILE, y: ty * TILE, life: 0.32, size0: 34, size1: 8, a0: 0.8, a1: 0, sy: 0.55, frame: F.GLOW, color, additive: true });

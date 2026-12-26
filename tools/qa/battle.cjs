@@ -4,7 +4,7 @@ require('fs').mkdirSync(process.env.QA_OUT || '/tmp/dino-qa', { recursive: true 
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); }); page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto('http://localhost:5173/?quick=1&realm=crown&enemy=horde&seed=2024&fog=0&neutrals=0', { waitUntil: 'load' });
+  await page.goto((process.argv[2] || 'http://localhost:5173/') + '?quick=1&realm=crown&enemy=horde&seed=2024&fog=0&neutrals=0', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__dk && window.__dk.game, null, { timeout: 90000 });
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => {

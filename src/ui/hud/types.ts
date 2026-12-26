@@ -15,5 +15,7 @@ export interface HudServices {
 
 export interface Hud {
   update(timeMs: number): void;
+  /** a choice is on screen and the clock is stopped for it */
+  busy(): boolean;
   dispose(): void;
 }

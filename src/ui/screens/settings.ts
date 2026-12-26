@@ -40,6 +40,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
 
   const edge = Toggle({ label: 'Edge scrolling', hint: 'Move the mouse to a screen edge to pan.', checked: s.edgeScroll, onChange: (v) => settings.set({ edgeScroll: v }) });
   const fps = Toggle({ label: 'Show frame rate', hint: 'A small counter in the top corner during play.', checked: s.showFps, onChange: (v) => settings.set({ showFps: v }) });
+  const tips = Toggle({ label: 'Show tips', hint: 'Step-by-step advice in battles and Last Stand.', checked: s.showTips, onChange: (v) => settings.set({ showTips: v }) });
   const motion = Toggle({ label: 'Reduce motion', hint: 'Fades only. No drifting embers or sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
   const speed = Segmented(
     SPEEDS.map((v) => ({ value: v, label: `${v}x` })),
@@ -66,6 +67,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
       for (const [k, sl] of volumes) sl.set(n.volumes[k]);
       edge.set(n.edgeScroll);
       fps.set(n.showFps);
+      tips.set(n.showTips);
       motion.set(n.reducedMotion);
       speed.set(n.defaultSpeed as (typeof SPEEDS)[number]);
       ctx.toast('Settings are back to their defaults.', 'ok');
@@ -81,7 +83,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
         'div',
         { class: 'dk-settings__col' },
         Panel({ title: 'Interface', icon: 'layers' }, scale.el, h('div', { class: 'dk-rule dk-rule--soft' }), preview),
-        Panel({ title: 'Game', icon: 'gear' }, edge.el, fps.el, motion.el, h('div', { class: 'dk-field' }, h('span', { class: 'dk-field__label' }, 'Default game speed'), speed.el)),
+        Panel({ title: 'Game', icon: 'gear' }, edge.el, tips.el, fps.el, motion.el, h('div', { class: 'dk-field' }, h('span', { class: 'dk-field__label' }, 'Default game speed'), speed.el)),
       ),
       h('div', { class: 'dk-settings__col' }, Panel({ title: 'Sound', icon: 'volume' }, ...volumes.map(([, sl]) => sl.el), h('p', { class: 'dk-field__hint' }, iconEl('info'), 'Sound starts after your first click, as browsers require.'))),
     ),

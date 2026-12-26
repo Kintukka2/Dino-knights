@@ -1,5 +1,5 @@
 const { chromium } = require('playwright');
-const base = 'http://localhost:5173/';
+const base = process.argv[2] || 'http://localhost:5173/';
 const out = process.env.QA_OUT || '/tmp/dino-qa'; require('fs').mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -29,7 +29,7 @@ const out = process.env.QA_OUT || '/tmp/dino-qa'; require('fs').mkdirSync(out, {
     const m = await p.evaluate(() => ({ w: window.__dk.game.world.map.width, camps: window.__dk.game.world.map.camps.length }));
     console.log('      map', JSON.stringify(m));
   });
-  for (const [label, btn] of [['help', /^help/i], ['settings', /^settings/i], ['credits', /^credits/i], ['codex', /^codex/i]]) {
+  for (const [label, btn] of [['help', /^how to play/i], ['settings', /^settings/i], ['credits', /^credits/i], ['codex', /^codex/i]]) {
     await run(`screen: ${label}`, base, { width: 1280, height: 800 }, async (p) => {
       await p.waitForSelector('.dk-shell'); await p.waitForTimeout(900);
       await p.getByRole('button', { name: btn }).first().click(); await p.waitForTimeout(900);

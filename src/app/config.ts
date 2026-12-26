@@ -6,7 +6,8 @@ export type MapSize = 'small' | 'medium' | 'large';
 export const MAP_DIMENSIONS: Record<MapSize, number> = { small: 48, medium: 64, large: 96 };
 
 export interface GameConfig {
-  mode: 'skirmish' | 'mission';
+  /** survival is Last Stand: endless waves, no enemy base */
+  mode: 'skirmish' | 'mission' | 'survival';
   /** set when mode === 'mission' */
   missionId?: string;
   seed: number;
@@ -59,12 +60,21 @@ export interface GameSummary {
   config: GameConfig;
   /** indexed by player id */
   stats: PlayerStats[];
+  /** waves beaten, when the game had waves */
+  waves?: number;
+  /** the player's champion level at the end */
+  championLevel?: number;
+  /** 1 to 3 for a won mission */
+  stars?: number;
+  /** why the mission failed, when it says */
+  note?: string;
 }
 
 /** Everything the UI shell can ask the application to do. Implemented in src/main.ts. */
 export interface AppHooks {
   startSkirmish(config: GameConfig): void;
   startMission(missionId: string): void;
+  startLastStand(realm: Realm): void;
   /** resume after pause */
   resume(): void;
   restart(): void;

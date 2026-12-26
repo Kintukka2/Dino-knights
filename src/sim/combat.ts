@@ -1,6 +1,8 @@
 import { BASE_TIERS, DAMAGE_MATRIX, REALMS, type DamageType } from '../data/defs';
+import { BANNER } from '../data/champions';
+import { creditKill, championFell } from './champion';
 import { MT, TICK_RATE } from './core';
-import { collisionRadius, distMT, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
+import { collisionRadius, distMT, hasDecree, inWater, isAir, isStructure, layerOf, realmOf, setFootprint, unitDef } from './entities';
 import { findPath } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Order, World } from './types';
@@ -12,6 +14,8 @@ const CLOAK_DELAY = 2 * TICK_RATE;
 /** Minimum distance between acquire radius and weapon range, tiles. */
 const ACQUIRE_BONUS = 1.5;
 const ACQUIRE_MIN = 5;
+/** Share of a siege unit's cost paid to whoever beats it. */
+const SIEGE_BOUNTY = 0.15;
 const ALERT_GAP = 8 * TICK_RATE;
 
 const isEnemy = (world: World, a: number, b: number): boolean => a !== b && !(world.players[a]?.eliminated);
@@ -49,7 +53,7 @@ function attackProfile(world: World, e: Entity): { damage: number; damageType: D
     if (!tier) return null;
     const d = tier.defense;
     return {
-      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult), damageType: d.damageType, range: d.range,
+      damage: Math.round(d.damage * realmOf(world, e.owner).baseDefMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1)), damageType: d.damageType, range: d.range,
       cooldown: d.cooldown, minRange: 0, splash: d.splash ?? 0, canHitAir: true,
     };
   }
@@ -63,6 +67,8 @@ export function computeDamage(world: World, attacker: Entity, target: Entity, ba
   const adef = unitDef(attacker);
   const tdef = unitDef(target);
   let dmg = base * (1 + attacker.vet.damage) * DAMAGE_MATRIX[dtype][tdef.armor];
+  if (!adef.isCarrier && hasDecree(world, attacker.owner, 'sharp')) dmg *= 1.15;
+  if (attacker.ralliedUntil > world.tick) dmg *= 1 + BANNER.damage;
   // Flank: busy targets are exposed.
   if (adef.id === 'flanker' && target.target !== 0 && target.target !== attacker.id) dmg *= 1.5;
   // Charge: a long run-up before the first hit.
@@ -88,11 +94,10 @@ export function damageEntity(world: World, target: Entity, amount: number, attac
     if (unitDef(target).isCarrier) alert(world, target.owner, 'base-attacked', target.x, target.y);
     else alert(world, target.owner, 'unit-attacked', target.x, target.y);
   }
-  if (killed) killEntity(world, target, attackerOwner);
-  void attackerId;
+  if (killed) killEntity(world, target, attackerOwner, attackerId);
 }
 
-export function killEntity(world: World, victim: Entity, killerOwner: number): void {
+export function killEntity(world: World, victim: Entity, killerOwner: number, killerId = 0): void {
   if (!world.entities.has(victim.id)) return;
   const def = unitDef(victim);
   const structure = isStructure(victim);
@@ -101,10 +106,12 @@ export function killEntity(world: World, victim: Entity, killerOwner: number): v
   world.events.push({ type: 'death', id: victim.id, defId: victim.defId, owner: victim.owner, x: victim.x / MT, y: victim.y / MT, structure });
   const vp = world.players[victim.owner];
   if (vp) vp.stats.unitsLost++;
+  if (def.isChampion) championFell(world, victim);
   const kp = killerOwner >= 0 ? world.players[killerOwner] : undefined;
   if (!kp || killerOwner === victim.owner) return;
   if (structure) kp.stats.structuresDestroyed++;
   else kp.stats.unitsKilled++;
+  creditKill(world, victim, killerOwner, killerId, structure);
   const worth = def.cost.feed + def.cost.iron;
   let feed = 0;
   let iron = 0;
@@ -113,7 +120,11 @@ export function killEntity(world: World, victim: Entity, killerOwner: number): v
     feed = Math.round(def.cost.feed * 0.6);
     iron = Math.round(def.cost.iron * 0.6);
   } else if (!kp.isNeutral) {
-    feed = Math.round(worth * REALMS[kp.realm].plunder);
+    feed = Math.round(worth * (REALMS[kp.realm].plunder + (hasDecree(world, kp.id, 'spoils') ? 0.25 : 0)));
+    if (world.siege && victim.owner === world.siege.player) {
+      feed += Math.round(def.cost.feed * SIEGE_BOUNTY);
+      iron = Math.round(def.cost.iron * SIEGE_BOUNTY);
+    }
   }
   if (feed > 0 || iron > 0) {
     kp.feed += feed;
@@ -211,7 +222,7 @@ export function stepCombat(world: World, grid: Grid, e: Entity): void {
   // Shade Agents are cloaked while out of combat.
   e.cloaked = def.id === 'shade_agent' && world.tick - e.lastCombatTick >= CLOAK_DELAY && e.order.type !== 'capture';
 
-  if (!prof) {
+  if (!prof || e.frozenUntil > world.tick) {
     e.target = 0;
     return;
   }

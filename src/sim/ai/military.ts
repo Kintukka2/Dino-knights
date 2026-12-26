@@ -248,7 +248,7 @@ const WOUNDED_LIMIT = 12;
 
 function retreatHurt(m: Mind, issue: Issue): void {
   if (m.profile.retreatBelow <= 0) return;
-  // Units never heal, so a crowd of wounded would fill the population cap for good. Enough of them go back to the line.
+  // Units only heal near a base, so a crowd of wounded would fill the population cap for good. Enough of them go back to the line.
   const resting = [...m.roles].filter(([, r]) => r.role === 'hurt').map(([id]) => id);
   if (resting.length >= WOUNDED_LIMIT) for (const id of resting) m.roles.delete(id);
   const hurt: number[] = [];

@@ -5,8 +5,9 @@ import { bannerColors } from '../../sim/world';
 import { h, mmss } from '../kit/h';
 import { Button, Modal, Badge, Kbd } from '../kit/components';
 import { settings } from '../kit/settings';
-import { realmMark } from './common';
-import type { ScreenContext, ShellServices } from './types';
+import { realmMark, starRow } from './common';
+import { WAR_TIPS } from './tips';
+import type { GameOverExtra, ScreenContext, ShellServices } from './types';
 
 export interface Overlay {
   el: HTMLElement;
@@ -67,7 +68,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
   const resumeBtn = Button({ label: 'Resume', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
   const items = [
     resumeBtn,
-    Button({ label: 'Restart', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this game', 'The map restarts with the same seed. Progress in this game is lost.', 'Restart', () => ctx.hooks.restart()) }),
+    Button({ label: 'Restart', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this game', 'This battle ends and a new attempt starts from the beginning.', 'Restart', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
     Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit to menu', 'This game ends and is not saved.', 'Quit', () => ctx.hooks.quitToMenu()) }),
@@ -92,7 +93,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
       h('h2', { class: 'dk-pause__title' }, 'Paused'),
       h('div', { class: 'dk-rule' }),
       menu,
-      h('p', { class: 'dk-pause__foot' }, Kbd('F'), ' pauses and resumes. ', Kbd('Esc'), ' opens this menu.'),
+      h('p', { class: 'dk-pause__foot' }, Kbd('B'), ' pauses without this menu, and you can still give orders. ', Kbd('Esc'), ' opens this menu.'),
     ),
   );
   return makeOverlay(el, () => window.setTimeout(() => resumeBtn.focus(), 60));
@@ -111,6 +112,11 @@ const ROWS: { key: keyof GameSummary['stats'][number]; label: string; lowerIsBet
 
 export function reasonLine(s: GameSummary): string {
   const t = mmss(s.ticks / 20);
+  if (s.config.mode === 'survival') {
+    const n = s.waves ?? 0;
+    return `${n} ${n === 1 ? 'wave' : 'waves'} beaten in ${t}.`;
+  }
+  if (s.outcome === 'defeat' && s.note) return s.note;
   if (s.outcome === 'victory') {
     return s.reason === 'objective' ? `The last objective was met at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'Their last'} Siege Corps fell at ${t}.`;
   }
@@ -132,7 +138,7 @@ function tick(el: HTMLElement, to: number, ms: number): void {
 }
 
 export interface GameOverOverlay extends Overlay {
-  showSummary(s: GameSummary): void;
+  showSummary(s: GameSummary, extra?: GameOverExtra): void;
 }
 
 export function createGameOverOverlay(ctx: ScreenContext, services: ShellServices, setRealm: (r: Realm) => void): GameOverOverlay {
@@ -140,7 +146,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
   const base = makeOverlay(root);
   let primary: HTMLElement | null = null;
 
-  const build = (s: GameSummary) => {
+  const build = (s: GameSummary, extra: GameOverExtra) => {
     const realms = sideRealms(s.config);
     const banners = bannerColors(realms);
     const many = realms.length > 2;
@@ -178,23 +184,30 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
         }),
       ),
     );
-    const again = Button({ label: 'Play again', icon: 'restart', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
-    primary = again;
+    const survival = s.config.mode === 'survival';
+    const nextId = extra.nextMission;
+    const next = nextId ? Button({ label: 'Next mission', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startMission(nextId) }) : null;
+    const again = Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
+    primary = next ?? again;
+    const tip = win ? null : WAR_TIPS[Math.floor(s.ticks / 20) % WAR_TIPS.length];
     root.replaceChildren(
       h('div', { class: 'dk-overlay__scrim' }),
       h(
         'div',
-        { class: `dk-over__box dk-panel ${win ? 'is-win' : 'is-loss'}` },
-        h('p', { class: 'dk-over__kicker' }, s.config.mode === 'mission' ? 'Mission ended' : 'Skirmish ended'),
-        h('h2', { class: 'dk-over__outcome' }, win ? 'Victory' : 'Defeat'),
+        { class: `dk-over__box dk-panel ${win ? 'is-win' : survival && extra.record ? 'is-win' : 'is-loss'}` },
+        h('p', { class: 'dk-over__kicker' }, survival ? 'Last Stand' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
+        h('h2', { class: 'dk-over__outcome' }, survival ? (extra.record ? 'New best' : `Wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
+        s.stars ? starRow(s.stars, 'dk-over__stars') : null,
         h('p', { class: 'dk-over__reason' }, reasonLine(s)),
-        h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20))),
+        h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20)), s.championLevel ? Badge(`Champion level ${s.championLevel}`, 'brass', 'crown') : null),
+        tip ? h('p', { class: 'dk-over__tip' }, tip) : null,
         table,
         h(
           'div',
           { class: 'dk-over__actions' },
           Button({ label: 'Watch replay', icon: 'film', onClick: () => ctx.hooks.watchReplay() }),
           again,
+          next,
           Button({ label: 'Main menu', icon: 'house', onClick: () => ctx.hooks.quitToMenu() }),
         ),
       ),
@@ -206,10 +219,10 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
     get visible() {
       return base.visible;
     },
-    showSummary(s) {
-      build(s);
+    showSummary(s, extra = {}) {
+      build(s, extra);
       base.show();
-      services.audio.ui(s.outcome === 'victory' ? 'victory' : 'defeat');
+      services.audio.ui(s.outcome === 'victory' || extra.record ? 'victory' : 'defeat');
       window.setTimeout(() => primary?.focus(), 700);
     },
   };

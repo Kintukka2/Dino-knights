@@ -1,6 +1,6 @@
 import { BASE_TIERS, MAX_POP, REALMS, UNITS, type UnitDef } from '../data/defs';
 import { MT, TICK_RATE, toMT } from './core';
-import { baseMaxHp, carriersOf, createEntity, distMT, layerOf, player, unitDef } from './entities';
+import { baseMaxHp, carriersOf, createEntity, distMT, hasDecree, layerOf, player, unitDef } from './entities';
 import { findPath, tilePassable } from './pathfinding';
 import type { CommandResult, Entity, World } from './types';
 
@@ -15,7 +15,8 @@ export function trainCost(world: World, owner: number, defId: string): { feed: n
   const def = UNITS[defId];
   if (!def) return { feed: 0, iron: 0 };
   const realm = REALMS[world.players[owner]?.realm ?? 'crown'];
-  return { feed: Math.round(def.cost.feed * realm.costMult), iron: Math.round(def.cost.iron * realm.costMult) };
+  const k = realm.costMult * (hasDecree(world, owner, 'thrift') ? 0.85 : 1);
+  return { feed: Math.round(def.cost.feed * k), iron: Math.round(def.cost.iron * k) };
 }
 
 export function trainTicks(world: World, baseId: number, defId: string): number {
@@ -23,7 +24,7 @@ export function trainTicks(world: World, baseId: number, defId: string): number 
   const def = UNITS[defId];
   if (!base || !def) return 0;
   const realm = REALMS[player(world, base.owner).realm];
-  return Math.max(1, Math.round(def.buildTime * TICK_RATE * realm.trainTimeMult));
+  return Math.max(1, Math.round(def.buildTime * TICK_RATE * realm.trainTimeMult * (hasDecree(world, base.owner, 'muster') ? 0.75 : 1)));
 }
 
 /** Population in use: living units plus everything queued. */
@@ -59,7 +60,7 @@ const tierName = (t: number): string => BASE_TIERS[t - 1]?.name ?? `tier ${t}`;
 export function canTrain(world: World, baseId: number, defId: string): CommandResult {
   const base = world.entities.get(baseId);
   const def: UnitDef | undefined = UNITS[defId];
-  if (!base || !def || !unitDef(base).isCarrier) return { ok: false, reason: 'That is not a base.' };
+  if (!base || !def || def.isChampion || !unitDef(base).isCarrier) return { ok: false, reason: 'That is not a base.' };
   if (base.state !== 'planted') return { ok: false, reason: 'Plant the base first.' };
   if (def.minTier > base.tier) return { ok: false, reason: `${def.name} needs a ${tierName(def.minTier)}.` };
   if (base.queue.length >= QUEUE_LIMIT) return { ok: false, reason: `The queue is full (${QUEUE_LIMIT}).` };
@@ -76,7 +77,7 @@ export function canTrain(world: World, baseId: number, defId: string): CommandRe
 }
 
 /** Free tile next to a base for a new unit, favouring the rally direction. */
-function spawnPoint(world: World, base: Entity, def: UnitDef): { x: number; y: number } {
+export function spawnPoint(world: World, base: Entity, def: UnitDef): { x: number; y: number } {
   const tx = Math.floor(base.x / MT);
   const ty = Math.floor(base.y / MT);
   const layer = layerOf(world, { ...base, defId: def.id } as Entity);
@@ -139,7 +140,8 @@ export function stepProduction(world: World, base: Entity): void {
   p.stats.unitsTrained++;
   world.events.push({ type: 'trained', id: unit.id, baseId: base.id, defId: def.id, owner: base.owner, x: at.x / MT, y: at.y / MT });
   if (base.rally && !def.isCarrier) {
-    unit.order = { type: 'move', x: base.rally.x, y: base.rally.y };
+    // Fresh units fight on the way to the rally point instead of walking through an ambush.
+    unit.order = { type: def.attack ? 'attackMove' : 'move', x: base.rally.x, y: base.rally.y };
     unit.path = findPath(world.map, layerOf(world, unit), unit.x, unit.y, base.rally.x, base.rally.y);
     unit.state = unit.path.length > 0 ? 'moving' : 'idle';
   }
@@ -151,6 +153,27 @@ export function harvests(base: { x: number; y: number; tier: number }, node: { x
   return !!tier && node.amount > 0 && distMT(base, { x: toMT(node.x + 0.5), y: toMT(node.y + 0.5) }) <= tier.buildRadius * MT;
 }
 
+/** What one harvested node pays this base's owner per second. */
+export function harvestRate(world: World, base: Entity): number {
+  const p = player(world, base.owner);
+  const tier = BASE_TIERS[base.tier - 1];
+  if (!tier) return 0;
+  return Math.max(1, Math.round(tier.income * REALMS[p.realm].harvestMult * p.incomeMult * (hasDecree(world, p.id, 'harvest') ? 1.25 : 1)));
+}
+
+/** Resources per second the player is gathering right now. */
+export function incomeOf(world: World, owner: number): { feed: number; iron: number } {
+  const out = { feed: 0, iron: 0 };
+  for (const b of carriersOf(world, owner)) {
+    if (b.state !== 'planted') continue;
+    out.feed += FORAGE.feed;
+    out.iron += FORAGE.iron;
+    const rate = harvestRate(world, b);
+    for (const n of world.map.nodes) if (harvests(b, n)) out[n.kind] += rate;
+  }
+  return out;
+}
+
 /** Once per second: planted bases harvest every node inside their build radius. */
 export function stepEconomy(world: World): void {
   const ids = [...world.entities.keys()].sort((a, b) => a - b);
@@ -160,8 +183,7 @@ export function stepEconomy(world: World): void {
     const p = player(world, e.owner);
     const tier = BASE_TIERS[e.tier - 1];
     if (!tier) continue;
-    const realm = REALMS[p.realm];
-    const rate = Math.max(1, Math.round(tier.income * realm.harvestMult * p.incomeMult));
+    const rate = harvestRate(world, e);
     let feed = 0;
     let iron = 0;
     for (const node of world.map.nodes) {

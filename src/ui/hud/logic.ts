@@ -9,8 +9,8 @@ import type { Entity, QueueItem, World } from '../../sim/types';
 export const QUEUE_SLOTS = 5;
 export const HUD_SPEEDS: readonly number[] = SPEEDS.filter((s) => s <= 4);
 
-/** Command card keys in grid order: Q W E R / A S D F / Z X C V. */
-export const GRID_KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'] as const;
+/** Command card keys in grid order: Q W E R T / A S D F G. */
+export const GRID_KEYS = ['Q', 'W', 'E', 'R', 'T', 'A', 'S', 'D', 'F', 'G'] as const;
 
 export type ActionId = 'move' | 'attackMove' | 'stop' | 'capture' | 'plant' | 'unplant' | 'upgrade' | 'rally' | 'train';
 export type SubgroupKind = 'base' | 'carrier' | 'unit';
@@ -28,6 +28,7 @@ export interface HudState {
   chip: { text: string; until: number } | null;
   baseCycle: number;
   lastGroupTap: { n: number; at: number };
+  lastHeroTap: number;
 }
 
 const states = new WeakMap<object, HudState>();
@@ -36,7 +37,7 @@ const states = new WeakMap<object, HudState>();
 export function hudState(game: object): HudState {
   let s = states.get(game);
   if (!s) {
-    s = { active: null, chip: null, baseCycle: -1, lastGroupTap: { n: 0, at: -1e9 } };
+    s = { active: null, chip: null, baseCycle: -1, lastGroupTap: { n: 0, at: -1e9 }, lastHeroTap: -1e9 };
     states.set(game, s);
   }
   return s;
@@ -54,6 +55,7 @@ export function subgroupKey(e: Entity): string {
 function groupRank(key: string): number {
   if (key === 'carrier') return 200;
   if (key === 'base') return 201;
+  if (key === 'champion') return -1;
   const i = UNIT_ORDER.indexOf(key);
   return i < 0 ? 100 : i;
 }
@@ -139,7 +141,7 @@ export function stateLabel(e: Entity): string {
     if (e.state === 'unplanting') return 'Packing up';
   }
   switch (e.order.type) {
-    case 'attackMove': return 'Attack-moving';
+    case 'attackMove': return e.target !== 0 ? 'Fighting' : 'Advancing';
     case 'attack': return 'Attacking';
     case 'capture': return 'Capturing';
     case 'move': return 'Moving';
@@ -185,6 +187,38 @@ export function damageNote(type: DamageType): string {
   return (Object.keys(row) as (keyof typeof row)[]).map((k) => `${k} x${row[k]}`).join(', ');
 }
 
+// ---- who beats whom ------------------------------------------------------------------------
+
+/**
+ * How well `a` does against `b` for the same money: damage race times staying power, over cost squared.
+ * 1 is an even trade. Traits that always apply in that match-up (Ram, Brace) are counted.
+ */
+export function tradeScore(a: UnitDef, b: UnitDef): number {
+  const hit = (x: UnitDef, y: UnitDef): number => {
+    if (!x.attack || (y.layer === 'air' && !x.attack.canHitAir)) return 0;
+    let d = (x.attack.damage / x.attack.cooldown) * DAMAGE_MATRIX[x.attack.damageType][y.armor];
+    if (x.id === 'breacher' && y.isCarrier) d *= 2.5;
+    if (y.id === 'royal_guard') d *= 0.85;
+    return d * (1 + (x.attack.splash ?? 0) * 0.5) * (1 + Math.max(0, x.attack.range - 2) * 0.05);
+  };
+  const cost = (u: UnitDef): number => u.cost.feed + u.cost.iron;
+  const mine = (hit(a, b) * a.hp) / cost(a) ** 2;
+  const theirs = (Math.max(1, hit(b, a)) * b.hp) / cost(b) ** 2;
+  return mine / theirs;
+}
+
+const fighters = (): UnitDef[] => UNIT_ORDER.map((id) => UNITS[id] as UnitDef).filter((u) => u.attack !== null && u.id !== 'shade_agent');
+
+/** Up to `n` unit names that beat this one for the same money, best first. */
+export function beatenBy(def: UnitDef, n = 3): string[] {
+  return fighters().filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(u, def) })).filter((x) => x.s > 0 && (def.isCarrier || def.isChampion || x.s > 1.05)).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
+}
+
+export function beats(def: UnitDef, n = 3): string[] {
+  if (!def.attack) return [];
+  return fighters().filter((u) => u.id !== def.id).map((u) => ({ u, s: tradeScore(def, u) })).filter((x) => x.s > 1.05).sort((x, y) => y.s - x.s).slice(0, n).map((x) => x.u.name);
+}
+
 // ---- upgrade / plant info ------------------------------------------------------------------
 
 export interface UpgradeInfo {
@@ -204,7 +238,7 @@ export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
   if (!next || !next.upgradeCost) {
     return { nextTier: null, name: 'Citadel', cost: null, seconds: 0, unlocks: [], popCap: 0, blurb: '', enabled: false, reason: 'Already a Citadel.' };
   }
-  const unlocks = Object.values(UNITS).filter((u) => u.minTier === next.tier).map((u) => u.name);
+  const unlocks = Object.values(UNITS).filter((u) => u.minTier === next.tier && !u.isChampion).map((u) => u.name);
   const info: UpgradeInfo = {
     nextTier: next.tier, name: next.name, cost: next.upgradeCost, seconds: next.upgradeTime, unlocks,
     popCap: next.popCap, blurb: next.blurb, enabled: true,
@@ -279,7 +313,7 @@ export function trainSlot(world: World, bases: readonly Entity[], defId: string,
 }
 
 export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
-  const slots: CardSlot[] = Array.from({ length: 12 }, (_, i) => emptySlot(i));
+  const slots: CardSlot[] = Array.from({ length: GRID_KEYS.length }, (_, i) => emptySlot(i));
   if (!sub) return slots;
   const w = game.world;
   if (sub.kind === 'base') {
@@ -291,19 +325,14 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   }
   if (sub.kind === 'carrier') {
     const c = sub.entities[0] as Entity;
-    slots[0] = actionSlot(0, 'move', '', { enabled: true });
+    slots[0] = actionSlot(0, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'It is already on its way down.' });
     slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
-    slots[2] = actionSlot(2, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'It is already planted.' });
-    slots[3] = actionSlot(3, 'upgrade', 'U', { enabled: false, reason: 'Plant the base first.' });
-    slots[4] = actionSlot(4, 'rally', 'Y', { enabled: false, reason: 'Plant the base first.' });
-    slots[5] = actionSlot(5, 'unplant', 'K', { enabled: false, reason: 'It is not planted.' });
     return slots;
   }
   const canAttack = sub.entities.some((e) => UNITS[e.defId]?.attack);
-  slots[0] = actionSlot(0, 'move', '', { enabled: true });
-  slots[1] = actionSlot(1, 'attackMove', 'A', { enabled: canAttack, reason: 'None of those can attack.' }, game.commandMode === 'attackMove');
-  slots[2] = actionSlot(2, 'stop', 'S', { enabled: true });
-  if (sub.defId === 'shade_agent') slots[3] = actionSlot(3, 'capture', '', { enabled: true });
+  slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'None of those can attack.' }, game.commandMode === 'attackMove');
+  slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
+  if (sub.defId === 'shade_agent') slots[2] = actionSlot(2, 'capture', '', { enabled: true });
   return slots;
 }
 

@@ -1,6 +1,7 @@
 import { BASE_TIERS, REALMS, UNITS, type Layer, type UnitDef } from '../data/defs';
 import { MT, toMT } from './core';
 import { WATER, inBounds, tileIndex, terrainAt } from './map';
+import type { DecreeId } from '../data/decrees';
 import type { Entity, Player, World } from './types';
 
 export function unitDef(e: Entity): UnitDef {
@@ -31,6 +32,8 @@ export function collisionRadius(e: Entity): number {
   return e.state === 'moving' || e.state === 'idle' ? 0.9 : 1.5;
 }
 
+export const hasDecree = (world: World, owner: number, id: DecreeId): boolean => world.players[owner]?.decrees.includes(id) === true;
+
 export const isStructure = (e: Entity): boolean => unitDef(e).isCarrier === true && e.state === 'planted';
 export const isAir = (e: Entity): boolean => unitDef(e).layer === 'air';
 
@@ -40,9 +43,9 @@ export function inWater(world: World, e: Entity): boolean {
 
 export function baseMaxHp(world: World, e: Entity): number {
   const def = unitDef(e);
-  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp));
+  if (!def.isCarrier) return Math.round(def.hp * (1 + e.vet.hp) * (hasDecree(world, e.owner, 'hides') ? 1.2 : 1));
   const tier = BASE_TIERS[e.tier - 1];
-  return Math.round(def.hp * (tier?.hpMultiplier ?? 1) * realmOf(world, e.owner).baseHpMult);
+  return Math.round(def.hp * (tier?.hpMultiplier ?? 1) * realmOf(world, e.owner).baseHpMult * (hasDecree(world, e.owner, 'walls') ? 1.3 : 1));
 }
 
 export function createEntity(world: World, owner: number, defId: string, x: number, y: number, tier = 1): Entity {
@@ -52,12 +55,19 @@ export function createEntity(world: World, owner: number, defId: string, x: numb
     id: world.nextId++, owner, defId, x, y, px: x, py: y, hp: def.hp, maxHp: def.hp,
     path: [], state: 'idle', order: { type: 'none' }, target: 0, cooldown: 0, timer: 0, tier, upgrading: false,
     queue: [], rally: null, facing: 1, cloaked: false, hitFlash: 0, vet: { hp: 0, damage: 0 },
-    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null,
+    runUp: 0, stillTicks: 0, lastCombatTick: -1000, stuck: 0, captureProgress: 0, home: null, kills: 0, rank: 0, frozenUntil: 0, ralliedUntil: 0,
   };
   e.maxHp = baseMaxHp(world, e);
   e.hp = e.maxHp;
   world.entities.set(e.id, e);
   return e;
+}
+
+/** Recompute maximum health after a bonus changes, keeping the share of health left. */
+export function rescaleHp(world: World, e: Entity): void {
+  const frac = e.hp / e.maxHp;
+  e.maxHp = baseMaxHp(world, e);
+  e.hp = Math.max(1, Math.round(e.maxHp * frac));
 }
 
 /** Spawn at the centre of a tile. */

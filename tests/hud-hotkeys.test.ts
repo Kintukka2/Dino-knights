@@ -64,7 +64,7 @@ describe('hotkeys: unit meaning', () => {
 });
 
 describe('hotkeys: planted base trains', () => {
-  it('A trains a Marsh Ranger, S a Powderback, Q a Flanker', () => {
+  it('A trains a Powderback, S a Breacher, Q a Flanker', () => {
     const t = setup();
     const base = plant(t.game);
     expect(t.key('a')).toBe(true);
@@ -72,16 +72,16 @@ describe('hotkeys: planted base trains', () => {
     expect(t.key('q')).toBe(true);
     t.flush();
     expect(t.game.commandMode).toBe('none');
-    expect(t.log().map((c) => (c.type === 'train' ? c.defId : c.type))).toEqual(['marsh_ranger', 'powderback', 'flanker']);
+    expect(t.log().map((c) => (c.type === 'train' ? c.defId : c.type))).toEqual(['powderback', 'breacher', 'flanker']);
     expect(base.queue).toHaveLength(3);
   });
   it('maps the full grid in UNIT_ORDER', () => {
     const t = setup();
     plant(t.game);
-    for (const k of ['q', 'w', 'e', 'r']) t.key(k);
+    for (const k of ['q', 'w', 'e', 'r', 't']) t.key(k);
     t.flush();
     const b = t.game.carriers()[0]!;
-    expect(b.queue.map((q) => q.defId)).toEqual(['flanker', 'royal_guard', 'tyrant_rider', 'shade_agent']);
+    expect(b.queue.map((q) => q.defId)).toEqual(['flanker', 'royal_guard', 'tyrant_rider', 'shade_agent', 'marsh_ranger']);
   });
   it('Shift queues up to five', () => {
     const t = setup();
@@ -110,7 +110,41 @@ describe('hotkeys: planted base trains', () => {
     expect(t.key('Tab')).toBe(true); // now the base is active
     expect(t.key('a')).toBe(true);
     t.flush();
-    expect(t.log().some((c) => c.type === 'train' && c.defId === 'marsh_ranger')).toBe(true);
+    expect(t.log().some((c) => c.type === 'train' && c.defId === 'powderback')).toBe(true);
+  });
+});
+
+describe('hotkeys: champion and army', () => {
+  it('0 selects every fighter and leaves the base alone', () => {
+    const t = setup();
+    expect(t.key('0')).toBe(true);
+    const picked = t.game.selectedEntities();
+    expect(picked.length).toBeGreaterThan(1);
+    expect(picked.some((e) => e.defId === 'siege_corps')).toBe(false);
+    expect(picked.some((e) => e.defId === 'champion')).toBe(true);
+  });
+  it('C selects the champion alone', () => {
+    const t = setup();
+    expect(t.key('c')).toBe(true);
+    expect(t.game.selectedEntities().map((e) => e.defId)).toEqual(['champion']);
+  });
+  it('Q stomps with units selected and trains with a base selected', () => {
+    const t = setup();
+    t.key('0');
+    expect(t.key('q')).toBe(true);
+    t.flush();
+    expect(t.log().map((c) => c.type)).toContain('power');
+    plant(t.game);
+    t.key('q');
+    t.flush();
+    expect(t.log().at(-1)?.type).toBe('train');
+  });
+  it('B pauses and resumes', () => {
+    const t = setup();
+    expect(t.key('b')).toBe(true);
+    expect(t.game.paused).toBe(true);
+    t.key('b');
+    expect(t.game.paused).toBe(false);
   });
 });
 

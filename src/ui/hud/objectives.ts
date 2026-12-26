@@ -10,6 +10,10 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
   note.append(noteText, noteX);
   let dismissed: string | null = null;
   noteX.addEventListener('click', () => {
+    if (game.guide) {
+      game.skipGuide();
+      game.toast?.('Guide closed. Settings can turn tips off for good.', 'info');
+    }
     dismissed = game.hint;
     note.hidden = true;
     sfx('back');
@@ -37,7 +41,7 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
     el,
     update() {
       const objs = game.objectives.filter((o) => !o.hidden);
-      const s = objs.map((o) => `${o.id}${o.done ? 1 : 0}`).join('|');
+      const s = objs.map((o) => `${o.id}${o.done ? 1 : 0}${o.progress}`).join('|');
       if (s !== sig) {
         sig = s;
         list.replaceChildren(
@@ -46,7 +50,7 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
               'li',
               { class: `hud-obj__item${o.done ? ' is-done' : ''}` },
               h('span', { class: 'hud-obj__mark', html: hudIcon('tick') }),
-              h('span', null, h('span', { class: 'hud-obj__text' }, o.text), o.optional && h('span', { class: 'hud-obj__opt' }, 'Optional')),
+              h('span', null, h('span', { class: 'hud-obj__text' }, o.text), !o.done && o.progress && h('b', { class: 'hud-obj__prog num' }, o.progress), o.optional && h('span', { class: 'hud-obj__opt' }, 'Optional')),
             ),
           ),
         );
@@ -54,11 +58,13 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
         count.textContent = req.length ? `${req.filter((o) => o.done).length}/${req.length}` : '';
       }
       panel.hidden = objs.length === 0;
-      if (game.hint !== lastHint) {
-        lastHint = game.hint;
-        noteText.textContent = inputCopy(game.hint ?? '');
-        note.hidden = !game.hint || game.hint === dismissed;
-        if (game.hint && game.hint !== dismissed) {
+      const text = game.guide?.text ?? game.hint;
+      if (text !== lastHint) {
+        lastHint = text;
+        noteText.textContent = inputCopy(text ?? '');
+        note.hidden = !text || text === dismissed;
+        note.classList.toggle('is-guide', !!game.guide);
+        if (text && text !== dismissed) {
           note.style.animation = 'none';
           void note.offsetWidth;
           note.style.animation = '';

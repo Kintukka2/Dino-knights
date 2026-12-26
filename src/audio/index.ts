@@ -240,6 +240,18 @@ class Engine implements AudioEngine {
         this.sfx(name, { ...base, dur: 1.6 });
         return true;
       }
+      case 'power':
+        if (ev.power === 'stomp') this.sfx('blast', { ...base, dur: 0.9 });
+        else if (ev.power === 'banner') this.sfx('fanfare', { ...base, dur: 1.2 });
+        else this.voiceAt('trex', 'attack', it.gain, it.pan);
+        return true;
+      case 'levelUp': this.sfx('fanfare', { ...base, dur: 1.2 }); return true;
+      case 'rankUp': this.sfx('ring', { ...base, dur: 1.1 }); return true;
+      case 'championDown': this.sfx('alertLow', { ...base, dur: 1.6 }); return true;
+      case 'championBack': this.sfx('ring', { ...base, dur: 1.1 }); return true;
+      case 'decree': this.sfx('captured', { ...base, dur: 1.4 }); return true;
+      case 'wave': this.sfx(ev.boss ? 'alertBase' : 'alertSoft', { ...base, dur: 1.6 }); return true;
+      case 'waveCleared': this.sfx('fanfare', { ...base, dur: 1.2 }); return true;
       default: return false;
     }
   }

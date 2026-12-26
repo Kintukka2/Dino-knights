@@ -7,13 +7,14 @@ import { settings } from './kit/settings';
 import { createBackdrop } from './screens/backdrop';
 import { createTitleScreen } from './screens/title';
 import { createSkirmishScreen } from './screens/skirmish';
+import { createLastStandScreen } from './screens/laststand';
 import { createCampaignScreen } from './screens/campaign';
 import { createCodexScreen } from './screens/codex';
 import { createHelpScreen } from './screens/help';
 import { createSettingsScreen } from './screens/settings';
 import { createCreditsScreen } from './screens/credits';
 import { createPauseOverlay, createGameOverOverlay } from './screens/overlays';
-import type { ScreenContext, ScreenId, ScreenInstance, ShellServices } from './screens/types';
+import type { GameOverExtra, ScreenContext, ScreenId, ScreenInstance, ShellServices } from './screens/types';
 import './styles/index.css';
 
 export type { ShellServices, MissionInfo } from './screens/types';
@@ -22,7 +23,7 @@ export interface Shell {
   show(screen: ScreenId | 'none'): void;
   showPause(): void;
   hidePause(): void;
-  showGameOver(summary: GameSummary): void;
+  showGameOver(summary: GameSummary, extra?: GameOverExtra): void;
   hideGameOver(): void;
   toast(message: string, kind?: 'info' | 'ok' | 'error'): void;
 }
@@ -70,6 +71,7 @@ export function mountShell(root: HTMLElement, hooks: AppHooks, services: ShellSe
   const factories: Record<ScreenId, (c: ScreenContext) => ScreenInstance> = {
     title: createTitleScreen,
     skirmish: createSkirmishScreen,
+    laststand: createLastStandScreen,
     campaign: createCampaignScreen,
     codex: createCodexScreen,
     help: createHelpScreen,
@@ -148,9 +150,9 @@ export function mountShell(root: HTMLElement, hooks: AppHooks, services: ShellSe
     },
     showPause: () => pause.show(),
     hidePause: () => pause.hide(),
-    showGameOver: (s) => {
+    showGameOver: (s, extra) => {
       pause.hide();
-      over.showSummary(s);
+      over.showSummary(s, extra);
     },
     hideGameOver: () => over.hide(),
     toast: (m: string, k?: ToastKind) => toaster.push(m, k),

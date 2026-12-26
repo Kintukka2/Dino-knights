@@ -510,7 +510,8 @@ describe('scenario', () => {
     for (const id of [0, 1]) {
       const mine = [...w.entities.values()].filter((e) => e.owner === id);
       expect(mine.filter((e) => e.defId === 'siege_corps').length).toBe(1);
-      expect(mine.length).toBe(5);
+      expect(mine.filter((e) => e.defId === 'champion').length).toBe(1);
+      expect(mine.length).toBe(6);
     }
     expect(w.players.length).toBe(3);
     expect(w.players[2]!.isNeutral).toBe(true);

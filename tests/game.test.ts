@@ -64,7 +64,7 @@ describe('Game', () => {
   it('evaluates mission objectives, hints and wins when the required ones are done', () => {
     const mission: Mission = {
       id: 't', title: 'T', realm: 'crown', enemyRealm: 'horde', blurb: '', config: { fog: false, neutrals: false },
-      intro: [], outro: '', enemyAi: false,
+      art: 'mission1', par: 5, intro: [], outro: '', enemyAi: false,
       hints: [{ atTick: 20, text: 'Plant the base.' }],
       objectives: [
         { id: 'plant', text: 'Plant', check: (w) => [...w.entities.values()].some((e) => e.owner === 0 && e.state === 'planted') },
@@ -87,7 +87,7 @@ describe('Game', () => {
 
   it('fails a mission when failure() returns a reason', () => {
     const mission: Mission = {
-      id: 'f', title: 'F', realm: 'crown', enemyRealm: 'horde', blurb: '', config: { neutrals: false }, intro: [], outro: '', enemyAi: false,
+      id: 'f', title: 'F', realm: 'crown', enemyRealm: 'horde', blurb: '', config: { neutrals: false }, art: 'mission1', par: 5, intro: [], outro: '', enemyAi: false,
       hints: [], objectives: [{ id: 'x', text: 'x', check: () => false }], setup: () => {},
       failure: (w) => (w.tick > 30 ? 'Your carrier was lost.' : null),
     };
