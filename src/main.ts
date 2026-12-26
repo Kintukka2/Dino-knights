@@ -195,7 +195,7 @@ async function startGame(opts: StartOptions): Promise<void> {
   shell.show('none');
   shell.hideGameOver();
   shell.hidePause();
-  setLoading('Preparing the field');
+  setLoading('Loading the battle');
   audio.unlock();
   const game = new Game({
     config: opts.fromConfig ?? opts.config,
@@ -474,6 +474,6 @@ main().catch((err) => {
   setLoading(null);
   const pre = document.createElement('pre');
   pre.style.cssText = 'color:#f0b0a0;padding:16px;white-space:pre-wrap;position:fixed;inset:0;background:#0e0b07;z-index:200';
-  pre.textContent = `Dino Knights could not start.\n\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`;
+  pre.textContent = `Dino Knights couldn't start. Reload the page to try again.\n\nError details:\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`;
   document.body.append(pre);
 });

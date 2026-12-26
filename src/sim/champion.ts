@@ -83,14 +83,14 @@ export function creditKill(world: World, victim: Entity, killerOwner: number, ki
 /** Why the power cannot be used right now, or null when it can. */
 export function powerBlocked(world: World, owner: number, power: PowerId): string | null {
   const c = world.players[owner]?.champion;
-  if (!c) return 'You have no champion here.';
+  if (!c) return "You don't have a champion in this battle.";
   const i = POWERS.findIndex((p) => p.id === power);
   const def = POWERS[i];
-  if (!def) return 'Unknown power.';
+  if (!def) return "That power doesn't exist.";
   if (c.level < def.level) return `${def.name} unlocks at champion level ${def.level}.`;
   const hero = championOf(world, owner);
   if (!hero) return `Your champion returns in ${Math.ceil(c.respawn / TICK_RATE)} seconds.`;
-  if (hero.frozenUntil > world.tick) return 'Your champion is frozen.';
+  if (hero.frozenUntil > world.tick) return 'Your champion is frozen. Try again in a moment.';
   const cd = c.cooldowns[i] as number;
   if (cd > 0) return `${def.name} is ready in ${Math.ceil(cd / TICK_RATE)} seconds.`;
   return null;

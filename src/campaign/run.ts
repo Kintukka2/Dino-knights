@@ -22,8 +22,8 @@ export const NO_RUN: CampaignRun = { challenge: 'normal', perks: [], choices: {}
 
 export const CHALLENGES: { id: Challenge; label: string; desc: string }[] = [
   { id: 'easy', label: 'Easy', desc: 'Enemy armies are about a third smaller.' },
-  { id: 'normal', label: 'Normal', desc: 'The standard challenge.' },
-  { id: 'hard', label: 'Hard', desc: 'Enemy armies are about a third larger. Bring upgrades.' },
+  { id: 'normal', label: 'Normal', desc: 'Enemy armies are full size.' },
+  { id: 'hard', label: 'Hard', desc: 'Enemy armies are about a third larger.' },
 ];
 
 /** Multiplies scripted enemy forces. */

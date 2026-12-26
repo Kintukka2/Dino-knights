@@ -183,9 +183,9 @@ export const BEFORE: Record<string, Scene> = {
       id: 'leader',
       question: 'Who leads the attack on the dam?',
       options: [
-        { id: 'crown', label: 'Marshal Rook', effect: 'Play as the Crown. Tough bases with strong defences.', reply: say('rook', 'Vane betrayed the Crown. This one\'s mine.') },
+        { id: 'crown', label: 'Marshal Rook', effect: 'Play as the Crown. Tough bases with strong defenses.', reply: say('rook', 'Vane betrayed the Crown. This one\'s mine.') },
         { id: 'horde', label: 'Warchief Ash', effect: 'Play as the Horde. Fast, cheap units that earn feed from every kill.', reply: say('ash', 'About time! Let\'s go break some walls.') },
-        { id: 'marsh', label: 'Reeve Thorn', effect: 'Play as the Marsh. Better harvests, and your units can wade through water.', reply: say('thorn', 'Our people have waited long enough. Let\'s bring the river home.') },
+        { id: 'marsh', label: 'Reeve Thorn', effect: 'Play as the Marsh. Your bases gather more, and your units can wade through water.', reply: say('thorn', 'Our people have waited long enough. Let\'s bring the river home.') },
       ],
     },
   },

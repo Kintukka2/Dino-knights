@@ -40,7 +40,7 @@ function armorTip(armor: ArmorType): TooltipContent {
   const types = Object.keys(DAMAGE_MATRIX) as DamageType[];
   return {
     title: `${armor[0]?.toUpperCase()}${armor.slice(1)} armor`,
-    body: 'How much each damage type is scaled against this armor.',
+    body: 'How much damage this armor takes from each type of attack.',
     stats: types.map((t) => {
       const m = DAMAGE_MATRIX[t][armor];
       return { label: `Takes ${t}`, value: `x${m}`, tone: m < 1 ? ('ok' as const) : m > 1 ? ('danger' as const) : undefined };
@@ -52,7 +52,7 @@ function damageTip(type: DamageType): TooltipContent {
   const armors = Object.keys(DAMAGE_MATRIX[type]) as ArmorType[];
   return {
     title: `${type[0]?.toUpperCase()}${type.slice(1)} damage`,
-    body: 'How much of the damage lands on each armor type.',
+    body: 'How much of this damage gets through each type of armor.',
     stats: armors.map((a) => {
       const m = DAMAGE_MATRIX[type][a];
       return { label: `vs ${a}`, value: `x${m}`, tone: m > 1 ? ('ok' as const) : m < 1 ? ('danger' as const) : undefined };
@@ -108,7 +108,7 @@ function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
         stats: [
           { label: 'Cost', value: `${info.cost.feed} feed, ${info.cost.iron} iron` },
           { label: 'Time', value: fmtSecs(info.seconds) },
-          { label: 'Population cap', value: String(info.popCap) },
+          { label: 'Population limit', value: String(info.popCap) },
           ...(info.unlocks.length ? [{ label: 'Unlocks', value: info.unlocks.join(', ') }] : []),
         ],
         note: info.reason,
@@ -116,10 +116,10 @@ function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
     });
     const pack = mk('pack', 'Pack up', 'K', act('unplant'), () => {
       const r = baseActions(game.world, live()).unplant;
-      return { title: 'Pack up', body: 'Takes 3 seconds. The Siege Corps can walk again, but cannot train or harvest while it does.', hotkey: 'K', note: r.reason };
+      return { title: 'Pack up', body: 'Takes 3 seconds. Your Siege Corps can walk again, but it can\'t train or gather until you plant it.', hotkey: 'K', note: r.reason };
     });
     const rally = mk('rally', 'Rally', 'Y', act('rally'), () => ({
-      title: 'Set rally point', body: 'New units walk to the point you click. Left-click the map or the minimap.', hotkey: 'Y',
+      title: 'Set rally point', body: 'Click the map or the minimap to choose where new units go.', hotkey: 'Y',
     }));
     items.push(
       { b: up.b, check: () => upgradeInfo(game.world, live()) },
@@ -152,7 +152,7 @@ interface View {
 function buildEmpty(): View {
   return {
     sig: 'empty',
-    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' finds your base, ', h('b', null, '0'), ' takes everyone.'])),
+    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' jumps to your base, ', h('b', null, '0'), ' selects your whole army.'])),
     update() {},
   };
 }
@@ -186,9 +186,9 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
     if (!isBase(e)) chips.append(chip('Armor ', st.armor, armorTip(def.armor)));
     if (st.damage !== null && st.damageType) {
       chips.append(
-        chip('Dmg ', `${st.damage} ${st.damageType}`, damageTip(st.damageType), st.vet ? 'is-vet' : ''),
+        chip('Damage ', `${st.damage} ${st.damageType}`, damageTip(st.damageType), st.vet ? 'is-vet' : ''),
         chip('Range ', st.minRange ? `${st.minRange}-${st.range}` : String(st.range), {
-          title: 'Range', body: st.minRange ? `Cannot fire at targets closer than ${st.minRange} tiles.` : 'Tiles from which it can attack.',
+          title: 'Range', body: st.minRange ? `Can't hit anything closer than ${st.minRange} tiles.` : 'How far it can attack, in tiles.',
           stats: [{ label: 'Hits flyers', value: st.canHitAir ? 'Yes' : 'No', tone: st.canHitAir ? 'ok' : 'dim' }, ...(st.splash ? [{ label: 'Splash', value: `${st.splash} tiles` }] : [])],
         }),
       );
@@ -197,14 +197,14 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
       const t = BASE_TIERS[e.tier - 1];
       if (t) {
         chips.append(
-          chip('Defence ', `${t.defense.damage} ${t.defense.damageType}`, { title: 'Base defence', body: 'The planted base shoots anything in range.', stats: [{ label: 'Range', value: `${t.defense.range} tiles` }, { label: 'Cooldown', value: fmtSecs(t.defense.cooldown) }] }),
-          chip('Pop cap ', String(t.popCap)),
-          chip('Per node ', `${t.income}/s`, { title: 'Income per node', body: 'Every feed or iron node in reach brings in this much a second.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
+          chip('Defense ', `${t.defense.damage} ${t.defense.damageType}`, { title: 'Base defense', body: 'A planted base shoots at enemies in range.', stats: [{ label: 'Range', value: `${t.defense.range} tiles` }, { label: 'Cooldown', value: fmtSecs(t.defense.cooldown) }] }),
+          chip('Population limit ', String(t.popCap)),
+          chip('Per resource ', `${t.income}/s`, { title: 'Income per resource', body: 'Every meat rack or gray rock in reach earns this much each second, before realm and decree bonuses.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
         );
       }
     }
-    if (def.isChampion) chips.append(chip('Level ', String(e.rank + 1), { title: 'Champion level', body: 'Rises with every enemy killed near your champion, whoever lands the blow.' }, 'is-vet'));
-    else if (st.vet) chips.append(chip(`${RANK_NAMES[e.rank] || 'Drilled'} `, `+${Math.round(e.vet.hp * 100)}% hp`, { title: 'Veterans', body: 'Units rank up after 2, 5 and 9 kills, and units from a Fortress or Citadel start tougher. Each rank adds 10% health and damage.' }, 'is-vet'));
+    if (def.isChampion) chips.append(chip('Level ', String(e.rank + 1), { title: 'Champion level', body: 'Your champion gains experience from every enemy your army kills nearby.' }, 'is-vet'));
+    else if (st.vet) chips.append(chip(`${RANK_NAMES[e.rank] || 'Drilled'} `, `+${Math.round(e.vet.hp * 100)}% health`, { title: 'Veterans', body: 'Units rank up after 2, 5 and 9 kills, and units from a Fortress or Citadel start tougher. Each rank adds 10% health and damage.' }, 'is-vet'));
     const good = def.isChampion ? [] : beats(def, 2);
     if (good.length) chips.append(h('span', { class: 'hud-chip is-good' }, `Beats ${good.join(', ')}`));
   }
@@ -215,7 +215,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   }
 
   const warnBar = bar('hud-bar--danger');
-  const warn = h('div', { class: 'hud-warn', hidden: true, role: 'alert' }, h('span', { html: hudIcon('warn') }), 'Under capture', warnBar.el);
+  const warn = h('div', { class: 'hud-warn', hidden: true, role: 'alert' }, h('span', { html: hudIcon('warn') }), 'Being captured', warnBar.el);
   const progBar = bar('hud-bar--brass');
   const progT = h('b', { class: 'num' });
   const progL = h('span');
@@ -238,7 +238,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
       state.dataset.s = lab;
       const dino = def ? `${def.dino} · ${def.role}` : '';
       setText(sub, isBase(c) ? `${dino} · ${tierName(c.tier)}` : dino);
-      if (tierBar) setText(tierBar, isBase(c) ? tierName(c.tier) : 'Travelling');
+      if (tierBar) setText(tierBar, isBase(c) ? tierName(c.tier) : 'Walking');
       const capturing = isBase(c) && c.captureProgress > 0;
       warn.hidden = !capturing;
       if (capturing) warnBar.set(captureFraction(c));
@@ -301,7 +301,7 @@ function buildMulti(ctx: HudCtx, groups: Subgroup[], active: Subgroup, sig: stri
     btn.addEventListener('mouseenter', () => sfx('hover'));
     attachTooltip(btn, () => {
       const c = game.world.entities.get(e.id) ?? e;
-      return { title: UNITS[c.defId]?.name ?? c.defId, body: UNITS[c.defId]?.dino, stats: [{ label: 'Health', value: `${Math.ceil(c.hp)} / ${c.maxHp}` }, { label: 'State', value: stateLabel(c) }], note: 'Click to select alone. Shift-click removes. Ctrl-click selects the type.' };
+      return { title: UNITS[c.defId]?.name ?? c.defId, body: UNITS[c.defId]?.dino, stats: [{ label: 'Health', value: `${Math.ceil(c.hp)} / ${c.maxHp}` }, { label: 'State', value: stateLabel(c) }], note: 'Click to select only this unit. Shift-click to remove it. Ctrl-click to select every unit of this type.' };
     });
     refs.set(e.id, { btn, fill, last: -1 });
     tiles.append(btn);
@@ -366,7 +366,7 @@ export function createSelection(ctx: HudCtx): Component {
           }
           st.lastGroupTap = { n: i.n, at: t };
         });
-        attachTooltip(b, { title: `Group ${i.n}`, body: `${i.count} units. Click to select; click twice to centre the camera.`, hotkey: String(i.n) });
+        attachTooltip(b, { title: `Group ${i.n}`, body: `${i.count} units. Click to select them. Click twice to center the camera.`, hotkey: String(i.n) });
         return b;
       }),
     );

@@ -21,8 +21,9 @@ export function createSiege({ game }: HudCtx): Component {
       for (const e of game.world.entities.values()) if (e.owner === s.player) left++;
       const last = s.total > 0 && s.wave >= s.total;
       const boss = !last && isBossWave(s.wave + 1);
-      const due = `${boss ? 'champion ' : 'next '}in ${mmss(Math.ceil(s.timer / TICK_RATE))}`;
-      setText(next, last ? `${left} left` : left ? `${left} left, ${due}` : due);
+      const due = `${boss ? 'champion wave ' : 'next wave '}in ${mmss(Math.ceil(s.timer / TICK_RATE))}`;
+      const foes = `${left} ${left === 1 ? 'enemy' : 'enemies'} left`;
+      setText(next, last ? foes : left ? `${foes}, ${due}` : due);
       toggle(el, 'is-boss', boss || (isBossWave(s.wave) && left > 0));
     },
   };

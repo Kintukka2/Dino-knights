@@ -41,10 +41,10 @@ export function createTitleScreen(ctx: ScreenContext): ScreenInstance {
     const stars = missions.reduce((n, m) => n + m.stars, 0);
     const quick: Item = { label: 'Quick battle', icon: 'sword', sub: `One enemy, a new map. ${cap(progress.quickDifficulty)} difficulty`, run: quickBattle };
     const campaign: Item = { label: 'Campaign', icon: 'flag', sub: `${done} of ${missions.length} missions, ${stars} of ${missions.length * 3} stars`, run: () => ctx.go('campaign') };
-    const stand: Item = { label: 'Last Stand', icon: 'shield', sub: progress.bestWave > 0 ? `Endless waves. Your best: wave ${progress.bestWave}` : 'Endless waves. See how long you last', run: () => ctx.go('laststand') };
-    const custom: Item = { label: 'Custom battle', icon: 'sliders', sub: 'Up to three enemies, your rules', run: () => ctx.go('skirmish') };
-    if (!next) return [{ ...quick, label: 'Play' }, campaign, stand, custom];
-    const play: Item = { label: done > 0 ? 'Continue' : 'Play', icon: 'play', sub: done > 0 ? `Next mission: ${next.title}` : 'First mission. Learn as you play', run: () => ctx.hooks.startMission(next.id) };
+    const stand: Item = { label: 'Last Stand', icon: 'shield', sub: progress.bestWave > 0 ? `Endless waves. Your best: wave ${progress.bestWave}` : 'Endless waves. No record yet', run: () => ctx.go('laststand') };
+    const custom: Item = { label: 'Custom battle', icon: 'sliders', sub: 'Choose the map and up to three enemies', run: () => ctx.go('skirmish') };
+    if (!next) return [quick, campaign, stand, custom];
+    const play: Item = { label: done > 0 ? 'Continue campaign' : 'Start campaign', icon: 'play', sub: done > 0 ? `Next mission: ${next.title}` : `${next.title}. Teaches you the basics`, run: () => ctx.hooks.startMission(next.id) };
     return [play, quick, stand, campaign, custom];
   };
 

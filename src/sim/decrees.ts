@@ -26,7 +26,7 @@ export function stepDecrees(world: World): void {
 
 export function chooseDecree(world: World, owner: number, id: DecreeId): CommandResult {
   const p = world.players[owner];
-  if (!p?.offer?.includes(id) || !DECREES[id]) return { ok: false, reason: 'That decree is not on offer.' };
+  if (!p?.offer?.includes(id) || !DECREES[id]) return { ok: false, reason: "That decree isn't available right now." };
   p.offer = null;
   p.decrees.push(id);
   if (id === 'hides' || id === 'walls') for (const e of world.entities.values()) if (e.owner === owner) rescaleHp(world, e);

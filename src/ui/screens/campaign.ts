@@ -7,7 +7,7 @@ import { focusFirst, realmMark, screenFrame, starRow } from './common';
 import type { MissionInfo, ScreenContext, ScreenInstance } from './types';
 
 function missionCard(m: MissionInfo, index: number, ctx: ScreenContext): HTMLElement {
-  const status = m.completed ? starRow(m.stars) : m.locked ? Badge('Locked', 'neutral', 'lock') : Badge('Next', 'brass');
+  const status = m.completed ? starRow(m.stars) : m.locked ? Badge('Locked', 'neutral', 'lock') : Badge('Next mission', 'brass');
   const portrait = m.art ?? ctx.services.portraitFor('tyrant_rider', m.realm);
   const start = Button({
     label: m.completed ? 'Play again' : 'Start mission',
@@ -27,7 +27,7 @@ function missionCard(m: MissionInfo, index: number, ctx: ScreenContext): HTMLEle
       m.locked ? null : h('p', { class: 'dk-mission__par' }, `Finish in ${m.par} minutes for a bonus star.`),
       m.locked
         ? null
-        : h('div', { class: 'dk-mission__foot' }, start, m.completed ? Button({ label: 'Story', icon: 'book', variant: 'ghost', onClick: () => ctx.hooks.playStory(m.id) }) : null),
+        : h('div', { class: 'dk-mission__foot' }, start, m.completed ? Button({ label: 'Replay story', icon: 'book', variant: 'ghost', onClick: () => ctx.hooks.playStory(m.id) }) : null),
     ),
   );
 }
@@ -85,14 +85,17 @@ export function createCampaignScreen(ctx: ScreenContext): ScreenInstance {
     );
     bar.replaceChildren(
       h('div', { class: 'dk-campbar__diff' }, seg.el, note),
-      Button({ label: c.starsLeft > 0 ? `War chest: ${c.starsLeft} to spend` : 'War chest', icon: 'award', variant: c.starsLeft >= 2 ? 'primary' : 'secondary', onClick: () => openWarChest(ctx, buildBar) }),
+      h('div', { class: 'dk-campbar__chest' },
+        c.starsLeft > 0 ? h('p', { class: 'dk-campbar__stars' }, `${c.starsLeft} ${c.starsLeft === 1 ? 'star' : 'stars'} to spend`) : null,
+        Button({ label: 'Open war chest', icon: 'award', variant: c.starsLeft >= 2 ? 'primary' : 'secondary', onClick: () => openWarChest(ctx, buildBar) }),
+      ),
     );
   };
   const build = (): void => {
     const ms = ctx.services.missions;
     buildBar();
     if (ms.length === 0) {
-      list.replaceChildren(h('p', { class: 'dk-empty' }, 'No missions are installed. Quick battle is still available from the main menu.'));
+      list.replaceChildren(h('p', { class: 'dk-empty' }, 'The missions didn\'t load. Reload the page, or play a quick battle from the main menu.'));
       return;
     }
     list.replaceChildren(
@@ -113,7 +116,7 @@ export function createCampaignScreen(ctx: ScreenContext): ScreenInstance {
       }),
     );
   };
-  const { el } = screenFrame({ title: 'Campaign', subtitle: 'A drought, three rival realms and one stolen river.', ctx, class: 'dk-campaign' }, bar, list);
+  const { el } = screenFrame({ title: 'Campaign', subtitle: 'Three rival realms fight over the last water in a drought.', ctx, class: 'dk-campaign' }, bar, list);
   build();
   return {
     el,

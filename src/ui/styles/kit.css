@@ -360,7 +360,7 @@
 .dk-stat { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 26px; }
 .dk-stat__label { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink-dim); white-space: nowrap; }
 .dk-stat__label .dk-icon { color: var(--brass); width: 1em; height: 1em; }
-.dk-stat__value { font-size: 13px; color: var(--ink); text-align: right; min-width: 64px; white-space: nowrap; }
+.dk-stat__value { font-size: 13px; color: var(--ink); text-align: right; min-width: 84px; white-space: nowrap; }
 
 /* ---------- Modal ---------- */
 .dk-modal { position: absolute; inset: 0; grid-template-columns: minmax(0, 1fr); z-index: 90; pointer-events: auto; display: grid; place-items: center; opacity: 0; transition: opacity var(--t-mid) var(--ease); }

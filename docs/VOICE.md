@@ -44,20 +44,65 @@ Cover the name. If you cannot tell who is speaking, rewrite the line. Refer to a
 
 ## The game talking
 
-1. **Objectives start with a verb** and fit on one line. "Clear the mercenary camp". "Free three pens".
-2. **Mission descriptions are the situation, then the order.** "The Crown has built an outpost on Horde land. Capture it
-   without destroying it."
-3. **Hints say what to do, then why.** "Train Royal Guards. They take 30% less damage while standing still."
-4. **Unit descriptions say what it is and what it is good at.** "Fast riders on feathered raptors. Good for scouting,
-   raiding and flanking."
-5. **Effects are plain and exact.** "Your units deal 15% more damage."
-6. **Errors say what is wrong and how to fix it.** "Needs 400 feed and 350 iron. You have 380 feed."
-7. **Buttons start with a verb,** two words when possible.
-8. **Talk to the player as "you".** Contractions are fine. Exclamation marks are not.
-9. **Facts come from game data.** Never invent a number, and check "good against" claims with `beats()` in
-   `src/ui/hud/logic.ts`.
-10. **Same thing, same name.** Feed, Iron, Outpost, Keep, Fortress, Citadel, Siege Corps, plant, pack up.
-11. **Plain words.** "Use", not "utilize". No hype: epic, legendary, ultimate, unleash, dominate, immersive, next-gen.
+### Everywhere
+
+1. **Talk to the player as "you".** Contractions are fine. Exclamation marks are not.
+2. **Use plain words.** "Use", not "utilize". No hype: epic, legendary, ultimate, unleash, dominate, immersive, next-gen.
+3. **Give facts, not slogans.** "Tougher bases, slower training." helps someone choose a realm. "Strong walls. Stronger
+   knights." does not.
+4. **Say it, don't ask it.** No opening questions such as "Losing a fight?". Start with what to do.
+5. **One new fact or decision per line.** If a line needs two, split it or drop the weaker one.
+6. **Check every claim against the code.** Costs and effects come from game data, "good against" from `beats()` in
+   `src/ui/hud/logic.ts`. Words such as "always", "every", "double" and "because" need checking too. Never invent a number,
+   a cause or a result.
+7. **Write American English.** Armor, defense, center, color, gray, traveling, northeast.
+8. **Name each thing one way** (table below). Players learn a name once.
+
+### Buttons
+
+- **Two to four words: a verb and what it acts on.** "Restart battle", "Open war chest", "Skip scene".
+- **Read the label alone.** If you cannot tell what happens, rewrite it. "Roll" fails, "New seed" passes.
+- **Leave counts and prices out.** Put them next to the button: "3 stars to spend", then "Open war chest".
+- **A question gets answers that make sense without it.** "Quit this battle?" has "Quit battle" and "Keep playing", not
+  "Quit" and "Cancel".
+- Familiar one-word names are fine for places and for going back: Settings, Controls, Back, Close. So are the command
+  buttons in battle (Move, Attack, Stop), where the tooltip gives the full name.
+
+### Errors and alerts
+
+- **Say what is wrong, then the smallest fix.** "Can't plant here. Move to a wider patch of open grass."
+- **Never offer a fix that will not work.** At the highest population limit, do not say "Upgrade a base".
+- **Name the thing,** not "it", "that" or "those". The toast appears far from what caused it.
+- **Say what happened to the player.** "You lost a base. The enemy captured it", not "Base captured".
+- **If we don't know the cause, don't guess one.** Say what failed and what to try.
+
+### Everything else
+
+- **Objectives start with a verb,** fit on one line and make sense on their own. "Keep Warchief Ash alive".
+- **Mission descriptions are the situation, then the order.** "The Crown has built an outpost on Horde land. Capture it
+  without destroying it."
+- **Hints say what to do, then why.** "Train Royal Guards. They take 30% less damage while standing still."
+- **Unit descriptions say what it is and what it is good at.** "Fast riders on feathered raptors. Good for scouting,
+  raiding and flanking."
+- **Effects are full sentences.** "Moves 35% faster in water.", not "+35% speed while in water."
+- **Put limits next to the choice.** "Upgrades work in every mission except the first." belongs in the war chest.
+- **Write out units and names.** "2.5 tiles", not "2.5 t". "Damage", not "Dmg". On phones, shorten the layout before the word.
+- **Credits and disclosures stay visible and true.** If the game ships a file, the credits say so.
+
+### One name for each thing
+
+| Say | Not |
+|---|---|
+| feed, iron | food, gold, ore |
+| meat racks, gray rocks | nodes, resource nodes |
+| gather | harvest, mine, collect |
+| battle | match, game (except "game speed" and "the game" as a product) |
+| population limit | pop cap, population cap |
+| mercenary camp | warband, neutral camp |
+| plant, pack up | deploy, unplant |
+| Siege Corps (walking), base (planted) | carrier, structure |
+| Outpost, Keep, Fortress, Citadel | tier 1 to 4 |
+| defeat (units), destroy or capture (bases) | bring down, take out |
 
 ## Habits that make text awkward
 
@@ -72,17 +117,31 @@ These are the mistakes we made before. Look for them when you review.
 | Objects with opinions | "Slow, heavy and very sure of itself." | "Here comes the first wagon!" |
 | Clipped label | "Time star: 6 minutes." | "Finish in 6 minutes for a bonus star." |
 | Unusual verb | "Hand an upgrade back for its full price." | "You can refund upgrades at any time." |
+| Error with no fix | "None of those can move right now." | "Nothing selected can move. A planted base has to pack up first." |
+| Slogan where a fact helps | "Hit first. Hit hard." | "Faster training, cheaper units." |
+| Label from the code | "Damage dealt is base damage times the multiplier." | "Multiply the attack's damage by the number where they meet." |
+| Objective that needs the one above it | "Do it before the riders fill theirs" | "Finish before the enemy fills their barrels" |
+| Claim nobody checked | "Build a second base to double your income." | "Build a second base to gather from more places." |
 
 ## Where text lives
 
 - Story scenes, characters and choices: `src/campaign/story.ts`
 - Mission text and chatter: `src/campaign/missions.ts`, `src/campaign/scripted.ts`
 - Realms and units: `src/data/defs.ts`. Do not rewrite these in UI code.
-- Tagline: "Plant a fortress on a dinosaur. Take theirs."
+- Errors: `src/sim/commands.ts`, `src/sim/production.ts`, `src/ui/hud/logic.ts`
+- Tagline: "Plant a fortress on a dinosaur. Take theirs." The README uses it too, so change both or neither.
 - Touch wording: `src/ui/kit/touch.ts` swaps "press P" for "tap Plant". Read a new hint both ways.
 
-`tests/campaign.test.ts` checks contractions, line length, exclamation marks and banned words. It cannot tell whether a
-line sounds human. Reading it out loud can.
+## Before you commit
+
+1. Read each new line out loud, on the screen where it appears, at desktop and phone size.
+2. Cover everything around it. Does it still make sense?
+3. Find the code that makes it true.
+4. Run `npx vitest run tests/copy.test.ts tests/campaign.test.ts`.
+
+`tests/campaign.test.ts` checks the story: contractions, line length, exclamation marks and banned words.
+`tests/copy.test.ts` checks every other string: spelling, names, button length, slogans and stiff wording. Neither can tell
+whether a line sounds human. Reading it out loud can.
 
 ## Sources
 

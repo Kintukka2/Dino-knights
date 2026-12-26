@@ -14,8 +14,7 @@ export function createLastStandScreen(ctx: ScreenContext): ScreenInstance {
   const cards = REALM_IDS.map((r) => {
     const def = REALMS[r];
     const art = ctx.services.portraitFor('champion', r) ?? ctx.services.portraitFor('tyrant_rider', r);
-    const go = Button({ label: 'Start', icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startLastStand(r) });
-    go.setAttribute('aria-label', `Start as ${def.name}`);
+    const go = Button({ label: `Start as ${def.name.replace('The', 'the')}`, icon: 'play', variant: 'primary', size: 'lg', onClick: () => ctx.hooks.startLastStand(r) });
     return Card(
       { realm: r, class: 'dk-mission dk-stand__card' },
       h('div', { class: 'dk-mission__art' }, art ? h('img', { src: art, alt: '', draggable: 'false' }) : iconEl(realmIcon(r))),
@@ -39,7 +38,7 @@ export function createLastStandScreen(ctx: ScreenContext): ScreenInstance {
     el,
     onShow: () => {
       const n = ctx.services.progress.bestWave;
-      best.textContent = n > 0 ? `Your best: ${n} ${n === 1 ? 'wave' : 'waves'} beaten.` : 'Pick a champion. The game ends when your last base falls.';
+      best.textContent = n > 0 ? `Your best: ${n} ${n === 1 ? 'wave' : 'waves'} beaten.` : 'Choose a realm. The battle ends when you lose your last base.';
       focusFirst(el, '.dk-btn--primary');
     },
   };

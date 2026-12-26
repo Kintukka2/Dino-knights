@@ -244,7 +244,7 @@ export class Game {
       if (e.type === 'eliminated' && e.player !== this.localPlayer && !this.world.over) {
         const p = this.world.players[e.player];
         const left = this.world.players.filter((q) => q.id !== this.localPlayer && !q.isNeutral && !q.eliminated).length;
-        if (p && left > 0) this.toast?.(`Defeated: ${REALMS[p.realm].name}. ${left === 1 ? '1 enemy' : `${left} enemies`} left.`, 'ok');
+        if (p && left > 0) this.toast?.(`${REALMS[p.realm].name} ${p.realm === 'marsh' ? 'are' : 'is'} defeated. ${left === 1 ? '1 enemy' : `${left} enemies`} left.`, 'ok');
       }
     }
   }

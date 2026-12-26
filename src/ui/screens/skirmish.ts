@@ -80,7 +80,6 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
         'div',
         { class: 'dk-realmdetail__body' },
         h('h3', { class: 'dk-realmdetail__name' }, def.name),
-        h('p', { class: 'dk-realmdetail__tag' }, def.tagline),
         h('p', { class: 'dk-realmdetail__play' }, def.playstyle),
         h('ul', { class: 'dk-perks' }, ...def.perks.map((p) => h('li', null, h('b', null, p.name), h('span', null, p.desc)))),
         h('div', { class: 'dk-sprites' }, ...strip),
@@ -138,7 +137,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const opponentHint = h('p', { class: 'dk-field__hint' });
   const paintOpponents = () => {
     enemyRows.forEach((r, i) => (r.hidden = i >= opponents));
-    opponentHint.textContent = opponents === 1 ? 'One against one.' : 'Every army for itself.';
+    opponentHint.textContent = opponents === 1 ? 'You against one enemy.' : 'Every army fights all the others.';
   };
   const opponentPick = Segmented(
     Array.from({ length: MAX_OPPONENTS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
@@ -171,7 +170,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const sizeHint = h('p', { class: 'dk-field__hint' });
   const paintSize = () => {
     const n = MAP_DIMENSIONS[cfg.mapSize];
-    sizeHint.textContent = `${n} by ${n} tiles.${cfg.mapSize === 'small' && opponents > 1 ? ` Tight quarters for ${opponents + 1} armies.` : ''}`;
+    sizeHint.textContent = `${n} by ${n} tiles.${cfg.mapSize === 'small' && opponents > 1 ? ` This is a tight fit for ${opponents + 1} armies.` : ''}`;
   };
   const sizes = Segmented(
     SIZES.map((s) => ({ value: s.value, label: s.label })),
@@ -205,7 +204,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     paintSeed();
   });
   const roll = Button({
-    label: 'Roll',
+    label: 'New seed',
     icon: 'dice',
     onClick: () => {
       seedText = String(Math.floor(Math.random() * 1_000_000));
@@ -221,19 +220,19 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
       navigator.clipboard
         ?.writeText(String(cfg.seed))
         .then(() => ctx.toast(`Seed ${cfg.seed} copied.`, 'ok'))
-        .catch(() => ctx.toast('The seed could not be copied. Select it and copy by hand.', 'error'));
+        .catch(() => ctx.toast('The seed wasn\'t copied. Select it and copy it yourself.', 'error'));
     },
-    tooltip: { title: 'Copy seed', body: 'Share it with a friend to play the same map.' },
+    tooltip: { title: 'Copy seed', body: 'A friend gets the same map with this seed, map size and number of opponents.' },
   });
 
-  const fog = Toggle({ label: 'Fog of war', hint: 'You only see what your units and bases see.', checked: cfg.fog, onChange: (v) => (cfg.fog = v) });
-  const neutrals = Toggle({ label: 'Neutral warbands', hint: 'Mercenaries guard resource nodes.', checked: cfg.neutrals, onChange: (v) => (cfg.neutrals = v) });
-  const rich = Toggle({ label: 'Rich start', hint: `Start with ${START_RESOURCES.rich.feed} feed and ${START_RESOURCES.rich.iron} iron.`, checked: cfg.startingResources === 'rich', onChange: (v) => (cfg.startingResources = v ? 'rich' : 'standard') });
+  const fog = Toggle({ label: 'Fog of war', hint: 'You only see what your units and bases can see.', checked: cfg.fog, onChange: (v) => (cfg.fog = v) });
+  const neutrals = Toggle({ label: 'Mercenary camps', hint: 'Mercenaries guard some feed and iron.', checked: cfg.neutrals, onChange: (v) => (cfg.neutrals = v) });
+  const rich = Toggle({ label: 'Extra resources', hint: `Start with ${START_RESOURCES.rich.feed} feed and ${START_RESOURCES.rich.iron} iron.`, checked: cfg.startingResources === 'rich', onChange: (v) => (cfg.startingResources = v ? 'rich' : 'standard') });
 
   const summary = h('p', { class: 'dk-summary' });
   function paintSummary(): void {
     const d = DIFFICULTY.find((x) => x.value === cfg.difficulty)?.label ?? '';
-    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name))}. ${d}, ${cfg.mapSize} map.`;
+    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name.replace(/^The/, 'the')))}. ${d}, ${cfg.mapSize} map.`;
   }
 
   const start = Button({
@@ -248,7 +247,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   });
 
   const matchPanel = Panel(
-    { title: 'Match', icon: 'sliders', class: 'dk-match' },
+    { title: 'Battle', icon: 'sliders', class: 'dk-match' },
     field('Opponents', opponentPick.el, opponentHint),
     field('Difficulty', difficulty.el, diffDesc),
     field('Map size', sizes.el, sizeHint),
@@ -259,7 +258,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
       field(
         'Map seed',
         h('div', { class: 'dk-seedrow' }, seedInput, copy, roll),
-        h('p', { class: 'dk-field__hint' }, 'The same seed gives the same map. In use: ', seedShown, '. Text works too.'),
+        h('p', { class: 'dk-field__hint' }, 'Type a number or a word. The same seed gives the same map. In use: ', seedShown, '.'),
       ),
       h('div', { class: 'dk-toggles' }, fog.el, neutrals.el, rich.el),
     ),
@@ -276,7 +275,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const right = h('div', { class: 'dk-skirmish__right' }, matchPanel);
 
   const { el } = screenFrame(
-    { title: 'Custom battle', subtitle: 'Pick your realm, your enemies and the rules.', ctx, class: 'dk-skirmish' },
+    { title: 'Custom battle', subtitle: 'Choose your realm, your enemies and the rules.', ctx, class: 'dk-skirmish' },
     h('div', { class: 'dk-skirmish__grid' }, left, right),
   );
   paintSeed();

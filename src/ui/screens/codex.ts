@@ -27,14 +27,14 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
       ctx.setRealm(r);
       render();
     },
-    'Recolour for realm',
+    'Show in realm colors',
   );
   const tabs = Tabs(
     [
       { id: 'units', label: 'Units', icon: 'people' },
       { id: 'tiers', label: 'Base tiers', icon: 'bricks' },
       { id: 'realms', label: 'Realms', icon: 'crown' },
-      { id: 'damage', label: 'Damage matrix', icon: 'crosshair' },
+      { id: 'damage', label: 'Damage table', icon: 'crosshair' },
     ],
     tab,
     (id) => {
@@ -43,7 +43,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     },
   );
   const frame = screenFrame(
-    { title: 'Codex', subtitle: 'Every number here is read from the game data.', ctx, actions: h('div', { class: 'dk-codex__toggle' }, h('span', { class: 'dk-field__label' }, 'Colours'), realmToggle.el), class: 'dk-codex' },
+    { title: 'Codex', subtitle: 'Stats for every unit, base and realm.', ctx, actions: h('div', { class: 'dk-codex__toggle' }, h('span', { class: 'dk-field__label' }, 'Realm colors'), realmToggle.el), class: 'dk-codex' },
     tabs.el,
     body,
   );
@@ -106,11 +106,11 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     const m = matchups(u);
     const stats = [
       StatBar({ label: 'Health', icon: 'heart', value: u.hp, max: max.hp, display: fmt(u.hp), tone: 'realm' }),
-      StatBar({ label: 'Speed', icon: 'speed', value: u.speed, max: max.speed, display: `${fmt(u.speed)} t/s`, tone: 'realm', hint: 'Tiles per second.' }),
-      StatBar({ label: 'Sight', icon: 'eye', value: u.sight, max: max.sight, display: `${fmt(u.sight)} t`, tone: 'realm', hint: 'Fog of war radius in tiles.' }),
+      StatBar({ label: 'Speed', icon: 'speed', value: u.speed, max: max.speed, display: `${fmt(u.speed)} tiles/s`, tone: 'realm' }),
+      StatBar({ label: 'Sight', icon: 'eye', value: u.sight, max: max.sight, display: `${fmt(u.sight)} tiles`, tone: 'realm', hint: 'How far it can see, in tiles.' }),
       StatBar({ label: 'Damage', icon: 'crosshair', value: a?.damage ?? 0, max: max.damage, display: a ? fmt(a.damage) : 'None', tone: 'realm' }),
-      StatBar({ label: 'DPS', icon: 'bolt', value: dps(u), max: max.dps, display: a ? dps(u).toFixed(1) : 'None', tone: 'realm', hint: 'Damage divided by cooldown, before armor.' }),
-      StatBar({ label: 'Range', icon: 'target', value: a?.range ?? 0, max: max.range, display: a ? `${fmt(a.range)} t` : 'None', tone: 'realm' }),
+      StatBar({ label: 'DPS', icon: 'bolt', value: dps(u), max: max.dps, display: a ? dps(u).toFixed(1) : 'None', tone: 'realm', hint: 'Damage per second, before armor.' }),
+      StatBar({ label: 'Range', icon: 'target', value: a?.range ?? 0, max: max.range, display: a ? `${fmt(a.range)} tiles` : 'None', tone: 'realm' }),
       StatBar({ label: 'Population', icon: 'people', value: u.pop, max: max.pop, display: fmt(u.pop), tone: 'realm' }),
       StatBar({ label: 'Feed', icon: 'wheat', value: u.cost.feed, max: Math.max(...unitList.map((x) => x.cost.feed)), display: fmt(u.cost.feed) }),
       StatBar({ label: 'Iron', icon: 'gem', value: u.cost.iron, max: Math.max(...unitList.map((x) => x.cost.iron)), display: fmt(u.cost.iron) }),
@@ -136,9 +136,9 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
             Badge(`${cap(u.armor)} armor`, 'neutral', 'shield'),
             a ? Badge(`${cap(a.damageType)} damage`, 'realm', 'crosshair') : Badge('No attack', 'neutral'),
             Badge(LAYER_LABEL[u.layer], 'info'),
-            a ? Badge(a.canHitAir ? 'Hits air' : 'Ground only', a.canHitAir ? 'ok' : 'neutral') : null,
-            a?.splash ? Badge(`Splash ${fmt(a.splash)} t`, 'brass') : null,
-            a?.minRange ? Badge(`Min range ${fmt(a.minRange)} t`, 'brass') : null,
+            a ? Badge(a.canHitAir ? 'Hits flyers' : 'Ground only', a.canHitAir ? 'ok' : 'neutral') : null,
+            a?.splash ? Badge(`Splash ${fmt(a.splash)} tiles`, 'brass') : null,
+            a?.minRange ? Badge(`Minimum range ${fmt(a.minRange)} tiles`, 'brass') : null,
           ),
           h('ul', { class: 'dk-traits' }, ...u.traits.map((t) => h('li', null, h('b', null, t.name), h('span', null, t.desc)))),
         ),
@@ -167,7 +167,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'div',
       null,
-      SectionHead('Base tiers', 'A planted Siege Corps upgrades in place. Each tier raises income, health and the units you can train.'),
+      SectionHead('Base tiers', 'You can upgrade a planted base three times. Each tier adds health, income and population.'),
       h(
         'div',
         { class: 'dk-tiers' },
@@ -179,10 +179,10 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
             ['Upgrade cost', t.upgradeCost ? `${t.upgradeCost.feed} feed\n${t.upgradeCost.iron} iron` : 'Free'],
             ['Upgrade time', t.upgradeTime ? `${t.upgradeTime} s` : 'None'],
             ['Build radius', `${t.buildRadius} tiles`],
-            ['Income per node', `${t.income} per s`],
+            ['Income per resource', `${t.income} per s`],
             ['Base health', `×${t.hpMultiplier}`],
-            ['Population cap', String(t.popCap)],
-            ['Defence', `${d.damage} ${d.damageType}\n${d.range} t, ${d.cooldown} s${d.splash ? `\nsplash ${d.splash} t` : ''}`],
+            ['Population limit', String(t.popCap)],
+            ['Defense', `${d.damage} ${d.damageType}\n${d.range} tiles, ${d.cooldown} s${d.splash ? `\nsplash ${d.splash} t` : ''}`],
             ['Veteran bonus', t.veteran.hp || t.veteran.damage ? [t.veteran.hp ? `+${Math.round(t.veteran.hp * 100)}% health` : '', t.veteran.damage ? `+${Math.round(t.veteran.damage * 100)}% damage` : ''].filter(Boolean).join(', ') : 'None'],
           ];
           return Card(
@@ -203,7 +203,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'div',
       null,
-      SectionHead('Realms', 'Every realm has the same ten units, but plays differently.'),
+      SectionHead('Realms', 'All three realms use the same ten units. These bonuses set them apart.'),
       h(
         'div',
         { class: 'dk-realms' },
@@ -212,7 +212,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
           const portrait = services.portraitFor('tyrant_rider', r);
           const mods: [string, string][] = [
             ['Base health', `×${d.baseHpMult}`],
-            ['Base defence', `×${d.baseDefMult}`],
+            ['Base defense', `×${d.baseDefMult}`],
             ['Training time', `×${d.trainTimeMult}`],
             ['Plunder', d.plunder ? `${Math.round(d.plunder * 100)}% of cost` : 'None'],
             ['Wading', d.wadeLandUnits ? 'Land units can wade' : 'Water blocks land units'],
@@ -222,7 +222,6 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
             h('div', { class: 'dk-realmfull__art' }, portrait && h('img', { src: portrait, alt: '', draggable: 'false' })),
             h('div', { class: 'dk-realmfull__body' },
               h('h3', { class: 'dk-realmfull__name' }, iconEl(realmIcon(r)), d.name),
-              h('p', { class: 'dk-realmdetail__tag' }, d.tagline),
               h('p', { class: 'dk-realmdetail__play' }, d.playstyle),
               h('ul', { class: 'dk-perks' }, ...d.perks.map((p) => h('li', null, h('b', null, p.name), h('span', null, p.desc)))),
               h('dl', { class: 'dk-dl' }, ...mods.flatMap(([k, v]) => [h('dt', null, k), h('dd', { class: 'num' }, v)])),
@@ -251,7 +250,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
           const m = DAMAGE_MATRIX[dt][a];
           const td = h('td', { class: 'num', style: `background:${heat(m)}`, tabindex: 0 }, `×${m.toFixed(2)}`);
           const holders = unitList.filter((u) => u.armor === a).map((u) => u.name);
-          attachTooltip(td, { title: `${cap(dt)} against ${a} armor`, body: m > 1 ? 'Extra damage.' : m < 1 ? 'Reduced damage.' : 'Full damage.', stats: [{ label: 'Multiplier', value: `×${m}`, tone: m > 1 ? 'ok' : m < 1 ? 'danger' : 'dim' }, { label: 'Armor held by', value: holders.join(', ') || 'Bases only' }] });
+          attachTooltip(td, { title: `${cap(dt)} against ${a} armor`, body: m > 1 ? 'Extra damage.' : m < 1 ? 'Reduced damage.' : 'Full damage.', stats: [{ label: 'Multiplier', value: `×${m}`, tone: m > 1 ? 'ok' : m < 1 ? 'danger' : 'dim' }, { label: 'Units with this armor', value: holders.join(', ') || 'Bases only' }] });
           return td;
         }),
       );
@@ -259,7 +258,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'div',
       null,
-      SectionHead('Damage matrix', 'Damage dealt is base damage times the multiplier where the attack type meets the armor type.'),
+      SectionHead('Damage table', 'Find the attack type and the armor type, then multiply the attack\'s damage by the number where they meet.'),
       h('div', { class: 'dk-mx__wrap' }, h('table', { class: 'dk-mx' }, h('thead', null, head), h('tbody', null, ...rowsEl))),
       h('div', { class: 'dk-mx__legend' }, h('span', { class: 'dk-mx__swatch is-bad' }), 'Resisted', h('span', { class: 'dk-mx__swatch' }), 'Full damage', h('span', { class: 'dk-mx__swatch is-good' }), 'Extra damage'),
     );

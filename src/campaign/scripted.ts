@@ -54,8 +54,8 @@ export const theLongRoad: Mission = {
   ],
   objectives: [
     obj('ford', 'Plant your Siege Corps at Fenwick Ford', atFord),
-    obj('last', 'Beat the riders who follow you there', ridersBeaten),
-    obj('escort', 'Finish with eight units still standing', (w, p) => ridersBeaten(w) && army(w, p).length >= 8, { optional: true, progress: (w, p) => count(army(w, p).length, 8) }),
+    obj('last', 'Defeat the riders who follow you to the ford', ridersBeaten),
+    obj('escort', 'Finish with at least eight units alive', (w, p) => ridersBeaten(w) && army(w, p).length >= 8, { optional: true, progress: (w, p) => count(army(w, p).length, 8) }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -235,7 +235,7 @@ export const threeWells: Mission = {
   ],
   objectives: [
     obj('fill', 'Fill your barrels from the wells', (w) => get(w, 'ours') / 2 >= FILL, { progress: (w) => share(w, 'ours', FILL) }),
-    obj('race', 'Do it before the riders fill theirs', (w) => get(w, 'ours') / 2 >= FILL && get(w, 'theirs') / 2 < DRAIN, { progress: (w) => share(w, 'theirs', DRAIN) }),
+    obj('race', 'Finish before the enemy fills their barrels', (w) => get(w, 'ours') / 2 >= FILL && get(w, 'theirs') / 2 < DRAIN, { progress: (w) => share(w, 'theirs', DRAIN) }),
     obj('all', 'Hold all three wells at once', (w) => get(w, 'all') > 0, { optional: true }),
   ],
   setup: (w, run) => {
@@ -311,7 +311,7 @@ export const theTollRoad: Mission = {
   art: 'portrait_marsh',
   par: 8,
   intro: [
-    `${WAGONS} pay wagons will cross the map, from the north-west to the gate in the south-east. Destroy ${TAKE} of them.`,
+    `${WAGONS} pay wagons will cross the map, from the northwest to the gate in the southeast. Destroy ${TAKE} of them.`,
     `The first wagon leaves in just over a minute. Each one has more guards than the last. You earn ${lootFeed} feed and ${lootIron} iron for every wagon you destroy.`,
     `If ${WAGONS - TAKE + 1} wagons reach the gate, you lose.`,
   ],
@@ -324,7 +324,7 @@ export const theTollRoad: Mission = {
   ],
   objectives: [
     obj('wagons', `Destroy ${TAKE} pay wagons`, (w) => get(w, 'taken') >= TAKE, { progress: (w) => count(get(w, 'taken'), TAKE) }),
-    obj('none', 'Let no wagon through', (w) => get(w, 'taken') >= TAKE && get(w, 'through') === 0, { optional: true }),
+    obj('none', 'Don\'t let any wagon get through', (w) => get(w, 'taken') >= TAKE && get(w, 'through') === 0, { optional: true }),
   ],
   setup: (w) => {
     clearSide(w, ENEMY);
@@ -420,7 +420,7 @@ export const nightOfHorns: Mission = {
   intro: [
     `Survive ${HORNS} waves of attackers. A champion leads the fifth.`,
     'Rook and Thorn are on their way with reinforcements. Hold out until they arrive.',
-    'Horde bases are weaker than most, so fight in front of yours. Your units are cheap and quick to replace.',
+    'Horde bases have 10% less health, so fight in front of yours. Your units are cheap and quick to replace.',
   ],
   outro: 'It\'s morning, Warchief, and they\'re running. We did it!',
   hints: [
@@ -431,7 +431,7 @@ export const nightOfHorns: Mission = {
   ],
   objectives: [
     obj('waves', `Survive ${HORNS} waves`, (w) => cleared(w) >= HORNS, { progress: (w) => count(cleared(w), HORNS) }),
-    obj('ash', 'Warchief Ash never falls', (w) => cleared(w) >= HORNS && !get(w, 'fell'), { optional: true }),
+    obj('ash', 'Keep Warchief Ash alive', (w) => cleared(w) >= HORNS && !get(w, 'fell'), { optional: true }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -475,7 +475,7 @@ export const thePaymaster: Mission = {
   art: 'portrait_crown',
   par: 11,
   intro: [
-    'Captain Dross is camped in the north-east with the last of the mercenaries.',
+    'Captain Dross is camped in the northeast with the last of the mercenaries.',
     'Dross has three camps for support. Each one you clear makes Dross weaker and earns you extra resources.',
     'You can also attack Dross right away, but it\'ll be a much harder fight.',
   ],
@@ -488,7 +488,7 @@ export const thePaymaster: Mission = {
   ],
   objectives: [
     obj('dross', 'Defeat Captain Dross', (w) => get(w, 'dross') > 0 && !drossOf(w)),
-    obj('camps', 'Clear all three camps first', (w) => paid(w) === 0, { optional: true, progress: (w) => count(3 - paid(w), 3) }),
+    obj('camps', 'Clear every camp before you defeat Dross', (w) => paid(w) === 0, { optional: true, progress: (w) => count(3 - paid(w), 3) }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -601,8 +601,8 @@ export const chancellorsTable: Mission = {
     { atTick: minutes(9), text: 'If you can\'t break through, lure the defenders away and send Shade Agents in to capture the base.' },
   ],
   objectives: [
-    obj('win', 'Bring down every base the Chancellor owns', (w) => w.players[ENEMY]?.eliminated === true, { progress: (w) => `${crownBases(w)} left` }),
-    obj('capture', 'Capture one of them whole', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
+    obj('win', 'Destroy or capture every enemy base', (w) => w.players[ENEMY]?.eliminated === true, { progress: (w) => `${crownBases(w)} left` }),
+    obj('capture', 'Capture an enemy base', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
     obj('citadel', 'Upgrade a base to a Citadel', (w, p) => topTier(w, p) >= 4, { optional: true }),
   ],
   setup: (w, run) => {
@@ -628,7 +628,7 @@ export const chancellorsTable: Mission = {
   triggers: [
     { ...helpAt(0, 3), notice: 'Reinforcements have arrived at your base.' },
     { ...helpAt(1, 7), notice: 'More reinforcements have arrived at your base.' },
-    { ...helpAt(2, 11), notice: 'Your allies have sent everyone they have left.' },
+    { ...helpAt(2, 11), notice: 'The last reinforcements have arrived at your base.' },
   ],
   chatter: [
     { when: (w) => w.tick > seconds(8), lines: [{ who: 'vane', text: 'The Crown, the Horde and the Marsh, all together. You should be killing each other.' }] },

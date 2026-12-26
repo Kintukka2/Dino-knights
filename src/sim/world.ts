@@ -106,7 +106,7 @@ function checkElimination(world: World): void {
 
 /** Advance the simulation by exactly one tick. Commands are applied first, in order. */
 export function step(world: World, commands: Command[] = []): CommandResult[] {
-  if (world.over) return commands.map(() => ({ ok: false, reason: 'The game is over.' }));
+  if (world.over) return commands.map(() => ({ ok: false, reason: 'The battle is over.' }));
   world.events.length = 0;
   const results = commands.map((c) => applyCommand(world, c));
   const ids = (): number[] => [...world.entities.keys()].sort((a, b) => a - b);

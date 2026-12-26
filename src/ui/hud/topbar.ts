@@ -65,7 +65,7 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
   const ironT = new Ticker(iron.v, p0?.iron ?? 0);
 
   attachTooltip(feed.el, { title: 'Feed', body: 'Used to train units. Your bases gather it from nearby meat racks. The small number shows how much you earn per second.' });
-  attachTooltip(iron.el, { title: 'Iron', body: 'Used for stronger units and base upgrades. Your bases mine it from nearby grey rocks.' });
+  attachTooltip(iron.el, { title: 'Iron', body: 'Used for stronger units and base upgrades. Your bases gather it from nearby gray rocks. The small number shows how much you earn per second.' });
   attachTooltip(pop.el, () => {
     const { used, cap } = popOf(w(), me);
     return { title: 'Population', body: 'Your units, plus any in training. Upgrade a base or plant another to raise the limit.', stats: [{ label: 'Used', value: `${used} / ${cap}`, tone: used >= cap ? 'danger' : undefined }] };
@@ -117,7 +117,7 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
     sfx(game.paused ? 'close' : 'open');
   });
   pauseBtn.addEventListener('mouseenter', () => sfx('hover'));
-  attachTooltip(pauseBtn, () => ({ title: game.paused ? 'Resume' : 'Pause', body: game.paused ? 'Resume the battle.' : 'Stop the clock. You can still look around and give orders.', hotkey: 'B' }));
+  attachTooltip(pauseBtn, () => ({ title: game.paused ? 'Resume' : 'Pause', body: game.paused ? 'Resume the battle.' : 'Pause the battle. You can still look around and give orders.', hotkey: 'B' }));
 
   const speedBtns = HUD_SPEEDS.map((s) => {
     const b = h('button', { type: 'button', class: 'hud-ibtn num', 'aria-label': `Speed ${s}x`, 'aria-pressed': 'false' }, `${s}x`);
@@ -135,7 +135,7 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
     services.onMenu();
   });
   menuBtn.addEventListener('mouseenter', () => sfx('hover'));
-  attachTooltip(menuBtn, { title: 'Menu', body: 'Pause, settings and leave the match.', hotkey: 'Esc' });
+  attachTooltip(menuBtn, { title: 'Menu', body: 'Pause the battle, change settings or quit.', hotkey: 'Esc' });
 
   const fps = h('div', { class: 'hud-ctl__fps num', hidden: true });
   const ctl = h(

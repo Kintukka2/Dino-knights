@@ -62,7 +62,7 @@ export function createDecree({ game, sfx }: HudCtx): DecreeComponent {
       wasPaused = game.paused;
       game.paused = true;
       game.setCommandMode('none');
-      sub.textContent = `You reached your first ${tierName(p.decreeTier)}. Pick a bonus that lasts the whole battle.`;
+      sub.textContent = `You reached your first ${tierName(p.decreeTier)}. Choose one bonus for this battle.`;
       cards.replaceChildren(
         ...p.offer.map((id, i) => {
           const d = DECREES[id];

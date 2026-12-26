@@ -6,6 +6,6 @@ export const WAR_TIPS: readonly string[] = [
   'Wait until enemies crowd around your champion, then use Stomp.',
   'Don\'t save up feed and iron. Spend them on more units.',
   'Units get stronger after two kills. Pull them back to heal instead of letting them die.',
-  'Build a second base to double your income. You can train another Siege Corps once you have a Keep.',
-  'Losing a fight? Double right-click to make your army run without stopping.',
+  'Build a second base to gather from more places. You can train another Siege Corps once you have a Keep.',
+  'Double right-click to make your army run from a fight it\'s losing.',
 ];

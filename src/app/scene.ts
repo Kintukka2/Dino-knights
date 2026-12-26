@@ -26,8 +26,8 @@ export function showScene(o: SceneOptions): void {
   const name = h('p', { class: 'dk-story__name' });
   const role = h('span', { class: 'dk-story__role' });
   const text = h('p', { class: 'dk-story__text', 'aria-live': 'polite' });
-  const next = Button({ label: 'Next', icon: 'play', variant: 'primary', sound: 'click', onClick: () => advance() });
-  const skip = Button({ label: 'Skip', variant: 'ghost', hotkey: 'Esc', sound: 'back', onClick: () => toEnd() });
+  const next = Button({ label: 'Next line', icon: 'play', variant: 'primary', sound: 'click', onClick: () => advance() });
+  const skip = Button({ label: 'Skip scene', variant: 'ghost', hotkey: 'Esc', sound: 'back', onClick: () => toEnd() });
   const count = h('span', { class: 'dk-story__count num' });
   const box = h('div', { class: 'dk-story__box' }, h('div', { class: 'dk-story__who' }, name, role), text, h('div', { class: 'dk-story__foot' }, skip, count, next));
   const stage = h('div', { class: 'dk-story__stage' }, faces.left, faces.right, box);
@@ -180,7 +180,7 @@ export function showScene(o: SceneOptions): void {
       h('p', { class: 'dk-story__kicker' }, `Chapter ${o.chapter.number}`),
       h('h2', null, o.chapter.title),
       h('p', { class: 'dk-story__blurb' }, o.chapter.blurb),
-      Button({ label: 'Begin', icon: 'play', variant: 'primary', size: 'lg', onClick: () => advance() }),
+      Button({ label: 'Begin chapter', icon: 'play', variant: 'primary', size: 'lg', onClick: () => advance() }),
     );
     el.append(card);
   }

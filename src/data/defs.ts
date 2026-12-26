@@ -90,7 +90,7 @@ export interface RealmDef {
 export const REALMS: Record<Realm, RealmDef> = {
   crown: {
     id: 'crown', name: 'The Crown', color: 0x3a63b8,
-    tagline: 'Strong walls. Stronger knights.',
+    tagline: 'Tougher bases, slower training.',
     playstyle: 'Slow but tough. Build strong bases and outlast your enemies.',
     perks: [
       { id: 'fortified', name: 'Fortified', desc: 'Bases have 20% more health and deal 15% more damage.' },
@@ -100,7 +100,7 @@ export const REALMS: Record<Realm, RealmDef> = {
   },
   horde: {
     id: 'horde', name: 'The Horde', color: 0xb23a2a,
-    tagline: 'Hit first. Hit hard.',
+    tagline: 'Faster training, cheaper units.',
     playstyle: 'Fast and cheap. Attack early and overwhelm your enemies with numbers.',
     perks: [
       { id: 'raiders', name: 'Raiders', desc: 'Units train 30% faster and cost 10% less.' },
@@ -111,11 +111,11 @@ export const REALMS: Record<Realm, RealmDef> = {
   },
   marsh: {
     id: 'marsh', name: 'The Marsh Lords', color: 0x2c8a80,
-    tagline: 'The water is on our side.',
-    playstyle: 'Rich and mobile. Cross water that stops everyone else.',
+    tagline: 'Crosses water and gathers more.',
+    playstyle: 'Rich and mobile. Attack across water that blocks other land units.',
     perks: [
       { id: 'fording', name: 'Fording', desc: 'Land units can wade through water at 70% speed.' },
-      { id: 'deep-roots', name: 'Deep roots', desc: 'Planted bases harvest 30% more from nearby nodes, and units cost 5% less.' },
+      { id: 'deep-roots', name: 'Deep roots', desc: 'Bases gather 30% more feed and iron, and units cost 5% less.' },
     ],
     baseHpMult: 1, baseDefMult: 1, trainTimeMult: 1, plunder: 0, wadeLandUnits: true, harvestMult: 1.3, costMult: 0.95,
   },
@@ -128,7 +128,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'land', hp: 190, speed: 4.6, sight: 8, drawTiles: 2.0, radius: 0.4,
     cost: { feed: 120, iron: 60 }, buildTime: 7, minTier: 1, pop: 1, armor: 'light',
     attack: { damage: 15, damageType: 'slash', range: 1.3, cooldown: 0.7, canHitAir: false },
-    traits: [{ id: 'flank', name: 'Flank', desc: '+50% damage against a target that is busy fighting someone else.' }],
+    traits: [{ id: 'flank', name: 'Flank', desc: 'Deals 50% extra damage to a target that is fighting someone else.' }],
   },
   royal_guard: {
     id: 'royal_guard', name: 'Royal Guard', short: 'Guard', dino: 'Allosaurus', role: 'Line defender',
@@ -153,7 +153,7 @@ export const UNITS: Record<string, UnitDef> = {
     cost: { feed: 150, iron: 150 }, buildTime: 12, minTier: 2, pop: 2, armor: 'light',
     attack: { damage: 11, damageType: 'slash', range: 1.1, cooldown: 0.8, canHitAir: false },
     traits: [
-      { id: 'cloak', name: 'Cloak', desc: 'Unseen by enemies beyond 2.5 tiles unless attacking.' },
+      { id: 'cloak', name: 'Cloak', desc: 'Enemies more than 2.5 tiles away can\'t see them unless they attack or capture.' },
       { id: 'capture', name: 'Capture', desc: 'Stand next to an enemy base for a few seconds to capture it.' },
     ],
   },
@@ -163,7 +163,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'amphibious', hp: 270, speed: 3.4, sight: 7, drawTiles: 2.6, radius: 0.5,
     cost: { feed: 180, iron: 120 }, buildTime: 12, minTier: 2, pop: 2, armor: 'medium',
     attack: { damage: 20, damageType: 'pierce', range: 3.5, cooldown: 1.1, canHitAir: true },
-    traits: [{ id: 'swimmer', name: 'Swimmer', desc: '+35% speed while in water.' }],
+    traits: [{ id: 'swimmer', name: 'Swimmer', desc: 'Moves 35% faster in water.' }],
   },
   powderback: {
     id: 'powderback', name: 'Powderback', dino: 'Ankylosaurus', role: 'Mobile artillery',
@@ -171,7 +171,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'land', hp: 420, speed: 1.2, sight: 8, drawTiles: 2.6, radius: 0.7,
     cost: { feed: 350, iron: 350 }, buildTime: 22, minTier: 2, pop: 3, armor: 'medium',
     attack: { damage: 85, damageType: 'blast', range: 8, cooldown: 3.2, minRange: 2.5, splash: 1.8, canHitAir: false },
-    traits: [{ id: 'siege-fire', name: 'Siege fire', desc: 'Shells splash 1.8 tiles. Cannot fire at targets closer than 2.5 tiles or at flyers.' }],
+    traits: [{ id: 'siege-fire', name: 'Siege fire', desc: 'Shells hit every enemy within 1.8 tiles of the target. Can\'t hit flyers or anything closer than 2.5 tiles.' }],
   },
   siege_corps: {
     id: 'siege_corps', name: 'Siege Corps', dino: 'Brachiosaurus', role: 'Base carrier',
@@ -180,7 +180,7 @@ export const UNITS: Record<string, UnitDef> = {
     cost: { feed: 700, iron: 600 }, buildTime: 45, minTier: 2, pop: 0, armor: 'structure',
     attack: null,
     traits: [
-      { id: 'plant', name: 'Plant', desc: 'Takes 3 seconds to plant or pack up. Planted bases harvest nearby nodes, train units and shoot back.' },
+      { id: 'plant', name: 'Plant', desc: 'Takes 3 seconds to plant or pack up. A planted base gathers feed and iron, trains units and shoots at enemies.' },
     ],
     isCarrier: true,
   },
@@ -190,7 +190,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'land', hp: 950, speed: 1.6, sight: 6, drawTiles: 2.8, radius: 0.7,
     cost: { feed: 350, iron: 300 }, buildTime: 20, minTier: 3, pop: 3, armor: 'heavy',
     attack: { damage: 70, damageType: 'crush', range: 1.4, cooldown: 2.0, canHitAir: false },
-    traits: [{ id: 'ram', name: 'Ram', desc: '150% extra damage against planted bases.' }],
+    traits: [{ id: 'ram', name: 'Ram', desc: 'Deals 150% extra damage to planted bases.' }],
   },
   river_reaper: {
     id: 'river_reaper', name: 'River Reaper', short: 'Reaper', dino: 'Spinosaurus', role: 'Coastal heavy cavalry',
@@ -198,7 +198,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'amphibious', hp: 720, speed: 2.2, sight: 7, drawTiles: 2.8, radius: 0.65,
     cost: { feed: 320, iron: 280 }, buildTime: 18, minTier: 3, pop: 3, armor: 'heavy',
     attack: { damage: 55, damageType: 'slash', range: 1.7, cooldown: 1.3, canHitAir: false },
-    traits: [{ id: 'river-assault', name: 'River assault', desc: '+25% damage while standing in water.' }],
+    traits: [{ id: 'river-assault', name: 'River assault', desc: 'Deals 25% more damage while standing in water.' }],
   },
   skyback: {
     id: 'skyback', name: 'Skyback', dino: 'Pteranodon', role: 'Aerial scout',
@@ -206,7 +206,7 @@ export const UNITS: Record<string, UnitDef> = {
     layer: 'air', hp: 160, speed: 5.2, sight: 10, drawTiles: 2.8, radius: 0.5,
     cost: { feed: 200, iron: 150 }, buildTime: 12, minTier: 3, pop: 2, armor: 'light',
     attack: { damage: 22, damageType: 'pierce', range: 1.6, cooldown: 1.0, canHitAir: true },
-    traits: [{ id: 'far-sight', name: 'Far sight', desc: 'Sees 10 tiles and ignores terrain.' }],
+    traits: [{ id: 'far-sight', name: 'Far sight', desc: 'Sees 10 tiles in every direction, over any terrain.' }],
   },
   champion: {
     id: 'champion', name: 'Champion', dino: 'Tyrannosaurus', role: 'Hero',
@@ -257,7 +257,7 @@ export const BASE_TIERS: TierDef[] = [
     blurb: 'A palisade and a watchtower. Unlocks cavalry, artillery and a second Siege Corps.' },
   { tier: 3, name: 'Fortress', upgradeCost: { feed: 400, iron: 350 }, upgradeTime: 25, buildRadius: 10, income: 4, hpMultiplier: 2.2, popCap: 30,
     defense: { damage: 28, damageType: 'blast', range: 7, cooldown: 1.2, splash: 1.2 }, veteran: { hp: 0.1, damage: 0 },
-    blurb: 'Stone walls and cannon. Unlocks Breachers, River Reapers and Skybacks. New units start 10% tougher.' },
+    blurb: 'Stone walls and cannons. Unlocks Breachers, River Reapers and Skybacks. New units start 10% tougher.' },
   { tier: 4, name: 'Citadel', upgradeCost: { feed: 800, iron: 700 }, upgradeTime: 40, buildRadius: 12, income: 6, hpMultiplier: 3, popCap: 40,
     defense: { damage: 40, damageType: 'blast', range: 8, cooldown: 1.2, splash: 1.5 }, veteran: { hp: 0.2, damage: 0.1 },
     blurb: 'A castle on a living beast. New units start 20% tougher and hit 10% harder.' },

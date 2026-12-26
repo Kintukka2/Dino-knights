@@ -115,6 +115,7 @@
 }
 .dk-shell .dk-title__tag { margin: 10px 0 24px; font: italic 400 22px/1.3 var(--font-body); color: var(--ink-dim); text-shadow: 0 1px 0 #000; max-width: 360px; }
 .dk-menu { display: flex; flex-direction: column; gap: 8px; width: 400px; max-width: 100%; }
+.dk-menu .dk-menu__item { flex: none; height: auto; padding-block: 6px; }
 .dk-menu__item { width: 100%; justify-content: flex-start; min-height: 58px; padding: 0 20px; gap: 16px; font-size: 17px; }
 .dk-menu__item .dk-btn__label { flex: 1; text-align: left; white-space: normal; line-height: 1.15; }
 .dk-menu__sub { display: block; margin-top: 4px; font: 400 15px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ink-dim); }
@@ -151,7 +152,6 @@
 .dk-realmdetail__art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 60%, var(--panel)), linear-gradient(0deg, color-mix(in srgb, var(--realm-dim) 50%, transparent), transparent 40%); }
 .dk-realmdetail__body { padding: 16px 20px 16px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dk-realmdetail__name { font: 700 22px/1.2 var(--font-display); letter-spacing: 0.04em; color: var(--realm-hi); }
-.dk-realmdetail__tag { font: italic 400 17px/1.3 var(--font-body); color: var(--ink); }
 .dk-realmdetail__play { color: var(--ink-dim); font-size: 15px; }
 .dk-perks { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 6px; }
 .dk-perks li { font-size: 15px; line-height: 1.35; padding-left: 12px; border-left: 2px solid var(--realm); color: var(--ink-dim); }
@@ -172,6 +172,8 @@
 /* ---------- Campaign ---------- */
 .dk-campbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 26px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--edge); }
 .dk-campbar__diff { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.dk-campbar__chest { display: flex; align-items: center; gap: 16px; margin-left: auto; }
+.dk-campbar__stars { color: var(--brass-hi); font-size: 16px; }
 .dk-campbar__note { color: var(--ink-dim); font-size: 16px; }
 .dk-chapters { display: grid; gap: 40px; }
 .dk-chapter { scroll-margin-top: 8px; }
@@ -253,7 +255,7 @@
 .dk-unitdetail__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .dk-unitdetail__side { display: flex; flex-direction: column; gap: 16px; }
 .dk-statlist { display: flex; flex-direction: column; gap: 3px; }
-.dk-statlist .dk-stat { grid-template-columns: 104px minmax(0, 1fr) 76px; }
+.dk-statlist .dk-stat { grid-template-columns: 104px minmax(0, 1fr) 88px; }
 .dk-traits { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .dk-traits li { font-size: 15px; line-height: 1.35; color: var(--ink-dim); padding-left: 10px; border-left: 2px solid var(--realm); }
 .dk-traits b { display: inline; margin-right: 6px; font: 600 15px/1.3 var(--font-body); color: var(--ink); }
@@ -326,7 +328,7 @@
 .dk-settings__col { display: flex; flex-direction: column; gap: 20px; }
 .dk-settings .dk-field { margin: 12px 0 0; }
 .dk-preview { border: 1px dashed var(--edge-hi); border-radius: 3px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #00000030; }
-.dk-preview__bar { display: flex; gap: 20px; font-size: 13px; color: var(--brass-hi); padding-bottom: 8px; border-bottom: 1px solid var(--edge); }
+.dk-preview__bar { display: flex; flex-wrap: wrap; gap: 6px 20px; white-space: nowrap; font-size: 13px; color: var(--brass-hi); padding-bottom: 8px; border-bottom: 1px solid var(--edge); }
 .dk-preview__text { color: var(--ink-dim); font-size: 16px; }
 .dk-preview__row { display: flex; gap: 8px; flex-wrap: wrap; }
 
@@ -347,7 +349,6 @@
 .dk-pause__box, .dk-over__box { --cut: 12px; position: relative; transform: translateY(8px); transition: transform var(--t-slow) var(--ease); }
 .dk-overlay.is-on .dk-pause__box, .dk-overlay.is-on .dk-over__box { transform: none; }
 .dk-pause__box { width: 360px; padding: 28px 32px 24px; align-items: stretch; text-align: center; }
-.dk-pause__kicker { font: 600 13px/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
 .dk-pause__title { font: 700 44px/1.1 var(--font-display); margin-top: 6px; }
 .dk-pause__menu { display: flex; flex-direction: column; gap: 8px; }
 .dk-pause__menu .dk-btn { width: 100%; justify-content: flex-start; padding: 0 20px; }

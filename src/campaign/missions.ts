@@ -79,7 +79,7 @@ const heroAt = ({ world, player }: StepView): { x: number; y: number } | null =>
 const campCleared = (v: StepView): boolean => campAt(v.world) === null;
 
 const firstSteps = [
-  { ...plantStep, text: 'This is your Siege Corps, a base that can walk. Press P to plant it here. Meat racks give you feed, and grey rocks give you iron.' },
+  { ...plantStep, text: 'This is your Siege Corps, a base that can walk. Press P to plant it here. Meat racks give you feed, and gray rocks give you iron.' },
   {
     id: 'hero', focus: 'champion', point: heroAt,
     text: 'This is Marshal Rook, your champion. Click the portrait to select them. Champions level up in battle and come back if they fall.',
@@ -98,7 +98,7 @@ const firstSteps = [
   },
   {
     id: 'wait',
-    text: 'Your base gathers resources by itself. When the upgrade finishes, you\'ll choose a decree: a bonus that lasts the whole battle.',
+    text: 'Your base gathers resources by itself. When the upgrade finishes, you\'ll choose a decree: a bonus for this battle.',
     done: (v: StepView) => (mine(v.world, v.player, 'flanker').length >= 3 && topTier(v.world, v.player) >= 2) || campCleared(v),
   },
   {
@@ -137,7 +137,7 @@ const firstRoots: Mission = {
   intro: [
     'The valley has plenty of feed and iron, but a group of mercenaries got here first.',
     'Plant your Siege Corps near the resources to turn it into a working base. Then upgrade it and train some Flankers.',
-    'When you\'re ready, attack the camp to the north-east.',
+    'When you\'re ready, attack the camp to the northeast.',
   ],
   outro: 'That\'s the last of them, Marshal. The valley\'s ours.',
   hints: [
@@ -171,8 +171,8 @@ const firstRoots: Mission = {
     },
   ],
   objectives: [
-    obj('plant', 'Plant the Siege Corps next to a resource', (w, p) => harvestsSomething(w, p)),
-    obj('keep', 'Upgrade the base to a Keep', (w, p) => topTier(w, p) >= 2),
+    obj('plant', 'Plant your Siege Corps near feed or iron', (w, p) => harvestsSomething(w, p)),
+    obj('keep', 'Upgrade your base to a Keep', (w, p) => topTier(w, p) >= 2),
     obj('flankers', 'Train three Flankers', (w, p) => mine(w, p, 'flanker').length >= 3, { progress: (w, p) => count(mine(w, p, 'flanker').length, 3) }),
     obj('camp', 'Clear the mercenary camp', (w) => {
       const camp = w.map.camps[0];
@@ -225,7 +225,7 @@ const holdTheLine: Mission = {
   ],
   objectives: [
     obj('waves', 'Beat five waves', (w) => (w.siege?.cleared ?? 0) >= HOLD_WAVES, { progress: (w) => count(w.siege?.cleared ?? 0, HOLD_WAVES) }),
-    obj('fortress', 'Upgrade the base to a Fortress', (w, p) => topTier(w, p) >= 3, { optional: true }),
+    obj('fortress', 'Upgrade your base to a Fortress', (w, p) => topTier(w, p) >= 3, { optional: true }),
   ],
   setup: setupHoldTheLine,
   failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The Horde has taken the valley.' : null),
@@ -360,7 +360,7 @@ const theHunt: Mission = {
     { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Attack with everything you have.' },
   ],
   objectives: [
-    obj('camps', `Clear three camps before ${HUNT_MINUTES}:00`, (w) => clearedCamps(w) >= HUNT_CAMPS, { progress: (w) => count(clearedCamps(w), HUNT_CAMPS) }),
+    obj('camps', `Clear three camps within ${HUNT_MINUTES} minutes`, (w) => clearedCamps(w) >= HUNT_CAMPS, { progress: (w) => count(clearedCamps(w), HUNT_CAMPS) }),
     obj('hero', 'Bring your champion to level 4', (w, p) => heroLevel(w, p) >= 4, { optional: true, progress: (w, p) => count(heroLevel(w, p), 4) }),
   ],
   setup: setupTheHunt,
@@ -398,7 +398,7 @@ const citadelWar: Mission = {
     },
   ],
   objectives: [
-    obj('win', 'Destroy the Crown\'s forces', (w) => w.players[ENEMY]?.eliminated === true),
+    obj('win', 'Destroy or capture every Crown base', (w) => w.players[ENEMY]?.eliminated === true),
     obj('citadel', 'Upgrade a base to a Citadel', (w, p) => topTier(w, p) >= 4, { optional: true }),
     obj('capture', 'Capture an enemy base', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
     obj('camps', 'Clear three mercenary camps', (w) => clearedCamps(w) >= 3, { optional: true, progress: (w) => count(clearedCamps(w), 3) }),

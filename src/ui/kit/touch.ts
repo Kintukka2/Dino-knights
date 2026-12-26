@@ -23,7 +23,7 @@ export const isCompact = (): boolean => typeof matchMedia !== 'undefined' && mat
 
 const SWAPS: readonly [RegExp, string][] = [
   [/ or the minimap/g, ''],
-  [/press B to carry on/g, 'tap play to carry on'],
+  [/Press B to resume/g, 'Tap play to resume'],
   [/[Pp]ress 0 to select (everyone|your whole army)/g, 'Tap Army'],
   [/, or press H to jump to it/g, ', or tap Base'],
   [/Press Q for a Flanker or W for a Royal Guard/g, 'Tap Flanker or Guard'],

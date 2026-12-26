@@ -308,7 +308,7 @@ describe('base carrier', () => {
       run(w, next.upgradeTime * 20 + 2);
       expect(a.tier).toBe(next.tier);
     }
-    expect(applyCommand(w, { type: 'upgrade', player: 0, id: a.id }).reason).toBe('Already a Citadel.');
+    expect(applyCommand(w, { type: 'upgrade', player: 0, id: a.id }).reason).toBe('This base is fully upgraded.');
   });
   it('rejects an upgrade the player cannot afford, with the amounts in the message', () => {
     const { w, a } = arena();
@@ -448,10 +448,10 @@ describe('capture and elimination', () => {
   it('only Shade Agents can capture, and only enemy planted bases', () => {
     const { w, b } = arena();
     const g = spawn(w, 0, 'royal_guard', 30, 30);
-    expect(applyCommand(w, { type: 'capture', player: 0, ids: [g.id], target: b.id }).reason).toBe('Only Shade Agents can capture.');
+    expect(applyCommand(w, { type: 'capture', player: 0, ids: [g.id], target: b.id }).reason).toBe('Only Shade Agents can capture a base. Select some first.');
     const s = spawn(w, 0, 'shade_agent', 30, 31);
     const foe = spawn(w, 1, 'royal_guard', 33, 31);
-    expect(applyCommand(w, { type: 'capture', player: 0, ids: [s.id], target: foe.id }).reason).toBe('Capture needs an enemy planted base.');
+    expect(applyCommand(w, { type: 'capture', player: 0, ids: [s.id], target: foe.id }).reason).toBe('Choose a planted enemy base to capture.');
   });
   it('destroying a last base eliminates its owner, removes their units and ends the game', () => {
     const { w, a, b } = arena();
