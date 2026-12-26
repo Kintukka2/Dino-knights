@@ -1,10 +1,10 @@
 # Dino Knights
 
-**Plant a fortress on a dinosaur. Take theirs.**
+**Your fortress rides a dinosaur. Plant it, then take theirs.**
 
 A real-time strategy game in the style of Command & Conquer, with dinosaur-mounted knights. You start with one
-enormous Brachiosaurus carrying a fortress. Walk it to a good spot near resources, plant it as your base, upgrade it
-from Outpost to Citadel, train dinosaur riders, and take the enemy's base by force or by capture.
+enormous Brachiosaurus carrying a fortress. Walk it to a good spot near feed and iron, plant it as your base, upgrade
+it from Outpost to Citadel and train dinosaur riders. To win, destroy or capture every enemy base.
 
 Runs in the browser. TypeScript, Vite, PixiJS. No server.
 
@@ -15,12 +15,12 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Menu: **Play** starts the next campaign mission (the first one teaches the game). **Quick battle** is one press to a fair
-fight on a new map. **Last Stand** is endless waves. **Campaign** is twelve missions in four
+Menu: **Start campaign** (later **Continue campaign**) opens the next mission, and the first one teaches the basics.
+**Quick battle** starts a battle against one enemy on a new map. **Last Stand** is endless waves. **Campaign** is twelve missions in four
 chapters, with story scenes between them, four decisions, three difficulties and a war chest where stars buy upgrades.
 **Custom battle** sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
 
-Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a skirmish directly.
+Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a battle directly.
 `?quick=1&survival=1&realm=crown` starts a Last Stand. Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
 
 ### Controls
@@ -28,7 +28,7 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | Input | Action |
 |---|---|
 | Left-click / drag | Select / box-select. Double-click selects that type on screen. Shift adds or removes |
-| Right-click | Go there and fight whatever is on the way. On an enemy: attack. Shade Agents on a planted base: capture |
+| Right-click | Go there and fight anything on the way, or attack an enemy. Shade Agents capture planted enemy bases |
 | Double right-click | Run there without stopping to fight |
 | `0` / `C` | Select the whole army / the champion |
 | `Q W E` | Champion powers: Stomp, Banner, Roar (while no base is selected) |
@@ -37,8 +37,8 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 | `P` / `K` / `U` / `Y` | Siege Corps: plant / pack up / upgrade / set rally point |
 | `B` | Pause. Orders still work |
 | `1 2 3` | Choose a decree when one is offered |
-| `Tab` | Cycle the active type in a mixed selection |
-| `Ctrl+1..9`, `1..9` | Set and recall control groups (press twice to centre) |
+| `Tab` | Switch between the unit types you've selected |
+| `Ctrl+1..9`, `1..9` | Set and select control groups (press twice to center) |
 | `H` / `Space` | Jump to your base / to the last alert |
 | Arrows, edge of screen, middle-drag, minimap | Pan. WASD is not used: it belongs to the command grid |
 | Mouse wheel | Zoom |
@@ -47,33 +47,35 @@ Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant`
 
 ## The game
 
-**Realms.** The Crown (fortified, slow, hard to dislodge), the Horde (fast, cheap, brittle walls, plunders kills),
-the Marsh Lords (land units wade through water, bases harvest 30% more). All share one roster of ten units.
+**Realms.** The Crown has tougher bases but trains slowly. The Horde trains fast and cheap, earns feed from kills and
+has weaker bases. The Marsh Lords' land units wade through water, and their bases gather 30% more. All three use the same
+ten units.
 
-**Bases.** The Siege Corps carrier is also your base. It plants in 3 seconds, harvests the resource nodes inside its
-build radius, trains units, and shoots back. Four tiers (Outpost, Keep, Fortress, Citadel) unlock units, raise the
-population cap, strengthen defences and make new units tougher. Losing your last carrier loses the war. You can
-build up to three carriers to expand.
+**Bases.** The Siege Corps is a base that can walk. It takes 3 seconds to plant. A planted base gathers the feed and iron
+in reach, trains units and shoots at enemies. Four tiers (Outpost, Keep, Fortress, Citadel) unlock units, raise the
+population limit and strengthen the base. Units from a Fortress or Citadel start tougher. If you lose your last Siege
+Corps, you lose the battle. You can have up to three.
 
 **Units.** Flanker, Royal Guard, Tyrant Rider, Shade Agents, Marsh Ranger, Powderback, Breacher, River Reaper,
-Skyback, Siege Corps. Each has an armor type and a damage type (slash, pierce, crush, blast) with a counter matrix,
-and a trait: Flank, Brace, Charge, Cloak and Capture, Swimmer, Siege fire, Ram, River assault, Far sight.
+Skyback, Siege Corps. Each has an armor type and a damage type (slash, pierce, crush, blast) that decide what it is good
+against, and at least one trait: Flank, Brace, Charge, Cloak and Capture, Swimmer, Siege fire, Ram, River assault, Far sight.
 
 **Champions.** Each side has one: Marshal Rook, Warchief Ash or Reeve Thorn. They gain levels from kills nearby, learn
 three powers, and return to base after falling.
 
-**Decrees.** The first time you reach each new tier you choose one of three bonuses that last the whole battle.
+**Decrees.** The first time you reach each new tier you choose one of three bonuses. Most last the whole
+battle. A few give you resources or units once.
 
-**Veterans and healing.** Units that survive kills gain ranks, and units out of a fight heal beside a base, so retreating pays.
+**Veterans and healing.** Units rank up after two, five and nine kills. They heal near a base when they are out of combat.
 
-**The map.** Seeded lakes, cliffs, resource clusters and neutral mercenary warbands that guard the good spots and pay
-a bounty when beaten. Fog of war with explored memory. Marsh units and River Reapers use the water; Skybacks ignore it.
+**The map.** Seeded lakes, cliffs, resource clusters and mercenary camps that guard some of the feed and iron and
+give you feed and iron for every mercenary you defeat. Fog of war with explored memory. Marsh units and River Reapers use the water; Skybacks ignore it.
 
 **The opponent.** A computer player with three difficulties and a personality per realm. It plays by the same rules
 and sees only what its units see.
 
-**Replays.** Every game is deterministic. A game is its seed, its settings and the list of human commands, so the
-game-over screen can replay it exactly, at up to 8x.
+**Replays.** Every battle is deterministic. A battle is its seed, its settings and the list of human commands, so you can
+replay it exactly when it ends, at up to 8x.
 
 ## On phones and tablets
 
@@ -81,7 +83,7 @@ Works in portrait and landscape. Tap a unit to select it, then tap the ground to
 pinch zooms, and holding a finger still then dragging draws a selection box. Buttons above the minimap jump to your base,
 select your army, draw a box and clear the selection. Hold any button to read what it does.
 
-- `src/touch.ts`: the gesture recogniser. `src/ui/kit/touch.ts`: touch detection and "click" to "tap" wording.
+- `src/touch.ts`: the gesture recognizer. `src/ui/kit/touch.ts`: touch detection and "click" to "tap" wording.
 - The compact HUD is the last section of `src/ui/hud/hud.css`.
 
 ## How it is built
@@ -93,7 +95,7 @@ select your army, draw a box and clear the selection. Hold any button to read wh
 - `src/campaign/`: mission scripts and objectives, the story (`story.ts`), difficulty and upgrades (`run.ts`).
 - `src/game.ts`: the fixed-timestep loop, selection, control groups, the command log, objectives.
 - `src/render/`: PixiJS rendering. Reads sim state only. Painted terrain, decorations, fog, particles, sprite gait.
-- `src/audio/`: WebAudio. Synthesised effects, voices, generative music per realm, plus a few rendered samples.
+- `src/audio/`: WebAudio. Synthesized effects, voices, generative music per realm, plus a few rendered samples.
 - `src/ui/`: the component kit, menus and codex (`kit`, `screens`) and the in-game HUD (`hud`).
 - `src/data/defs.ts`: all unit, tier and realm data. Add a unit here and in the art.
 
@@ -123,7 +125,7 @@ Each system has a standalone page for working on it without the rest of the game
 | `/render-dev.html` | The terrain, fog, particles and sprite animation, with buttons that fire each sim event |
 | `/audio-dev.html` | Every UI sound, unit voice, sim event, music mode and ambience, with a live meter |
 
-Headless AI matches: `tools/sim/runner.ts`. `DK_SWEEP=1 npx vitest run tests/ai-match.test.ts --reporter=verbose`
+Headless AI battles: `tools/sim/runner.ts`. `DK_SWEEP=1 npx vitest run tests/ai-match.test.ts --reporter=verbose`
 plays a realm-by-realm balance sweep (about six minutes) and prints win rates.
 
 ## Art pipeline
@@ -139,10 +141,10 @@ All art is generated, then committed. The game never calls an image API at runti
 Generated images are checked for fake signatures in the corners before they are accepted. The Tyrant Rider portraits are
 produced outside the pipeline; drop `<unit>_<realm>.png` files into `assets/portraits/` and they win over the generated ones.
 
-## Credits and licences
+## Credits and licenses
 
 Fonts: Cinzel, Crimson Pro and Fira Code (SIL OFL 1.1, via Fontsource). Icons: Font Awesome Free (CC BY 4.0) and
 Bootstrap Icons (MIT). Engine: PixiJS (MIT). A few sound samples are rendered with
-[earshot](https://github.com/Leonxlnx/earshot); the rest of the audio is synthesised in the browser. Art is AI-generated
+[earshot](https://github.com/Leonxlnx/earshot); the rest of the audio is synthesized in the browser. Art is AI-generated
 and edited. Interface patterns were studied from shadcn/ui, Magic UI, ComfyUI and the AUTOMATIC1111 web UI; no code
 was copied from them.
