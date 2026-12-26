@@ -21,9 +21,9 @@ export interface CampaignRun {
 export const NO_RUN: CampaignRun = { challenge: 'normal', perks: [], choices: {} };
 
 export const CHALLENGES: { id: Challenge; label: string; desc: string }[] = [
-  { id: 'easy', label: 'Easy', desc: 'Enemy forces are about a third smaller.' },
-  { id: 'normal', label: 'Normal', desc: 'The campaign as written.' },
-  { id: 'hard', label: 'Hard', desc: 'Enemy forces are about a third larger. Bring upgrades.' },
+  { id: 'easy', label: 'Easy', desc: 'Enemy armies are about a third smaller.' },
+  { id: 'normal', label: 'Normal', desc: 'The standard challenge.' },
+  { id: 'hard', label: 'Hard', desc: 'Enemy armies are about a third larger. Bring upgrades.' },
 ];
 
 /** Multiplies scripted enemy forces. */
@@ -49,9 +49,9 @@ const fromDecree = (id: DecreeId, cost: number): PerkDef => ({ id, name: DECREES
 
 /** The war chest. Prices add up to more stars than a perfect first chapter pays, so early picks matter. */
 export const PERKS: PerkDef[] = [
-  { id: 'granary', name: 'Full granaries', desc: `Start every mission with ${GRANARY.feed} more feed and ${GRANARY.iron} more iron.`, cost: 2 },
-  { id: 'escort', name: 'Personal escort', desc: 'Two extra Royal Guards travel with your champion.', cost: 3 },
-  { id: 'scars', name: 'Old scars', desc: 'Your champion starts at level 2, with Banner ready to use.', cost: 4 },
+  { id: 'granary', name: 'Full granaries', desc: `Start every mission with ${GRANARY.feed} extra feed and ${GRANARY.iron} extra iron.`, cost: 2 },
+  { id: 'escort', name: 'Personal escort', desc: 'Start every mission with two extra Royal Guards.', cost: 3 },
+  { id: 'scars', name: 'Battle-hardened', desc: 'Your champion starts at level 2, with Banner unlocked.', cost: 4 },
   fromDecree('mending', 3),
   fromDecree('warcry', 3),
   fromDecree('harvest', 4),

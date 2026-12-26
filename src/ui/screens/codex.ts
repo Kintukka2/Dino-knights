@@ -153,9 +153,9 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
             'div',
             { class: 'dk-matchups' },
             h('h4', { class: 'dk-match__col is-good' }, 'Strong against'),
-            h('ul', null, ...(m.strong.length ? m.strong.map((l) => matchLine(l, true)) : [h('li', { class: 'dk-match__none' }, 'Nothing in particular.')])),
+            h('ul', null, ...(m.strong.length ? m.strong.map((l) => matchLine(l, true)) : [h('li', { class: 'dk-match__none' }, 'None.')])),
             h('h4', { class: 'dk-match__col is-bad' }, 'Weak against'),
-            h('ul', null, ...(m.weak.length ? m.weak.map((l) => matchLine(l, false)) : [h('li', { class: 'dk-match__none' }, 'Nothing in particular.')])),
+            h('ul', null, ...(m.weak.length ? m.weak.map((l) => matchLine(l, false)) : [h('li', { class: 'dk-match__none' }, 'None.')])),
           ),
         ),
       ),
@@ -203,7 +203,7 @@ export function createCodexScreen(ctx: ScreenContext): ScreenInstance {
     return h(
       'div',
       null,
-      SectionHead('Realms', 'Each realm bends one rule. The units are the same ten.'),
+      SectionHead('Realms', 'Every realm has the same ten units, but plays differently.'),
       h(
         'div',
         { class: 'dk-realms' },

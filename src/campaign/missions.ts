@@ -79,31 +79,31 @@ const heroAt = ({ world, player }: StepView): { x: number; y: number } | null =>
 const campCleared = (v: StepView): boolean => campAt(v.world) === null;
 
 const firstSteps = [
-  { ...plantStep, text: 'This is your Siege Corps: a base that walks. Press P to plant it here, beside the nodes. Meat is feed, grey rock is iron.' },
+  { ...plantStep, text: 'This is your Siege Corps, a base that can walk. Press P to plant it here. Meat racks give you feed, and grey rocks give you iron.' },
   {
     id: 'hero', focus: 'champion', point: heroAt,
-    text: 'While it digs in, meet Marshal Rook, your champion. Click the portrait in the corner. Champions level up from fights and come back if they fall.',
+    text: 'This is Marshal Rook, your champion. Click the portrait to select them. Champions level up in battle and come back if they fall.',
     done: ({ world, player, selected }: StepView) => selected.has(championOf(world, player)?.id ?? -1) || topTier(world, player) >= 2,
   },
   { ...baseStep, text: 'Now click your base, or press H to jump to it.' },
   {
     id: 'upgrade', focus: 'upgrade',
-    text: `Press U to upgrade to a Keep. It costs ${KEEP?.upgradeCost?.feed} feed and ${KEEP?.upgradeCost?.iron} iron, reaches more nodes and supports a bigger army.`,
+    text: `Press U to upgrade your base to a Keep for ${KEEP?.upgradeCost?.feed} feed and ${KEEP?.upgradeCost?.iron} iron. A Keep reaches more resources and supports a bigger army.`,
     done: ({ world, player }: StepView) => topTier(world, player) >= 2 || plantedBases(world, player).some((b) => b.upgrading),
   },
   {
     id: 'train', focus: 'train-flanker',
-    text: 'Train three Flankers: press Q three times with the base selected, or click the button. Training starts at once, even during the upgrade.',
+    text: 'Train three Flankers. With your base selected, press Q three times or click the button.',
     done: (v: StepView) => flankersOrdered(v) >= 3 || campCleared(v),
   },
   {
     id: 'wait',
-    text: 'Resources arrive every second. When the upgrade lands you choose a decree: a bonus that lasts the whole battle. There is no wrong answer.',
+    text: 'Your base gathers resources by itself. When the upgrade finishes, you\'ll choose a decree: a bonus that lasts the whole battle.',
     done: (v: StepView) => (mine(v.world, v.player, 'flanker').length >= 3 && topTier(v.world, v.player) >= 2) || campCleared(v),
   },
   {
     id: 'army', focus: 'army', point: ({ world }: StepView) => campAt(world),
-    text: 'Time to clear the camp. Press 0 to select your whole army, then right-click the camp. Units fight whatever they meet on the way.',
+    text: 'Time to attack the camp. Press 0 to select your whole army, then right-click the camp.',
     done: (v: StepView) => {
       const camp = campAt(v.world);
       if (!camp) return true;
@@ -113,12 +113,12 @@ const firstSteps = [
   },
   {
     id: 'stomp', focus: 'power-stomp', point: heroAt,
-    text: 'Press Q: Stomp. It hits everything around your champion.',
+    text: 'Press Q: Stomp damages every enemy around your champion.',
     done: (v: StepView) => (v.world.players[v.player]?.champion?.cooldowns[0] ?? 0) > 0 || campCleared(v),
   },
   {
     id: 'finish', point: ({ world }: StepView) => campAt(world),
-    text: 'Finish the camp. Hurt units heal by themselves beside your base, and any unit with two kills becomes a veteran.',
+    text: 'Finish off the camp. Wounded units heal when they stand near your base.',
     done: campCleared,
   },
 ];
@@ -128,46 +128,46 @@ const firstRoots: Mission = {
   title: 'First Roots',
   realm: 'crown',
   enemyRealm: 'horde',
-  blurb: 'A quiet valley, one Siege Corps, and a mercenary camp that has not been asked to leave. Learn to plant, upgrade, train and fight.',
+  blurb: 'Set up a base in the valley and drive out the mercenaries. This mission teaches the basics.',
   config: { seed: 31, mapSize: 'small', fog: false, neutrals: true, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'mission1',
   par: 6,
   steps: firstSteps,
   intro: [
-    'You have one Siege Corps, two Royal Guards, a champion called Marshal Rook, and nobody shooting at you. Use the quiet.',
-    'A Siege Corps is a base that walks. Plant it beside resource nodes, upgrade it, and it feeds the army that comes out of it.',
-    'A mercenary camp sits north-east of your start. It has been there a while. Clear it and keep the bounty.',
+    'The valley has plenty of feed and iron, but a group of mercenaries got here first.',
+    'Plant your Siege Corps near the resources to turn it into a working base. Then upgrade it and train some Flankers.',
+    'When you\'re ready, attack the camp to the north-east.',
   ],
-  outro: 'Camp cleared. The bounty covered the Flankers and part of the Keep. A base that harvests, trains and removes whatever is in the way is the whole job, repeated at larger scale.',
+  outro: 'That\'s the last of them, Marshal. The valley\'s ours.',
   hints: [
     {
       atTick: 0,
-      text: `Select the Siege Corps and press P on open grass, close to the feed and iron nodes. Planting takes ${PLANT_TICKS / TICK_RATE} seconds.`,
+      text: `Select the Siege Corps and press P on open grass near the feed and iron. Planting takes ${PLANT_TICKS / TICK_RATE} seconds.`,
     },
     {
       when: (w) => w.tick > minutes(1) && plantedBases(w, PLAYER).length === 0,
-      text: 'Still walking. A base only harvests nodes inside its build radius, so plant where the nodes are. Open ground only: water and cliffs do not count.',
+      text: 'Your base isn\'t planted yet. Find open grass next to some feed and iron, then press P.',
     },
     {
       when: (w) => plantedBases(w, PLAYER).length > 0 && topTier(w, PLAYER) < 2 && !harvestsSomething(w, PLAYER),
-      text: `No node is inside this base's build radius (${OUTPOST?.buildRadius} tiles at an Outpost). Pack it up with K and plant closer.`,
+      text: `There are no resources in reach of this base. Press K to pack up, then plant within ${OUTPOST?.buildRadius} tiles of some.`,
     },
     {
       when: (w) => topTier(w, PLAYER) === 1 && harvestsSomething(w, PLAYER),
-      text: `Income is running. Select the base and press U to upgrade. A Keep costs ${KEEP?.upgradeCost?.feed} feed and ${KEEP?.upgradeCost?.iron} iron, takes ${KEEP?.upgradeTime} seconds, widens the build radius to ${KEEP?.buildRadius} tiles and lifts the population cap to ${KEEP?.popCap}.`,
+      text: `You're gathering resources. Select your base and press U to upgrade it to a Keep for ${KEEP?.upgradeCost?.feed} feed and ${KEEP?.upgradeCost?.iron} iron.`,
     },
     {
       when: (w) => topTier(w, PLAYER) >= 2,
-      text: `Train three Flankers from the base's command card. Each costs ${FLANKER?.cost.feed} feed and ${FLANKER?.cost.iron} iron. Press Y and click the map to set where new units gather.`,
+      text: `Train three Flankers. Each one costs ${FLANKER?.cost.feed} feed and ${FLANKER?.cost.iron} iron.`,
     },
     {
       when: (w) => mine(w, PLAYER, 'flanker').length >= 3,
-      text: 'Press 0 to select your whole army, then right-click the camp. Units fight whatever they meet on the way.',
+      text: 'Press 0 to select your whole army, then right-click the camp to attack it.',
     },
     {
       atTick: minutes(5),
-      text: 'Five minutes in. The camp is only three units. If the Flankers keep dying, bring the Guards and attack together.',
+      text: 'If your Flankers keep dying, attack with the Royal Guards and your champion at the same time.',
     },
   ],
   objectives: [
@@ -181,7 +181,7 @@ const firstRoots: Mission = {
     obj('hero', 'Bring your champion to level 2', (w, p) => heroLevel(w, p) >= 2, { optional: true }),
   ],
   setup: setupFirstRoots,
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. Start again and keep it away from the camp.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. Plant it farther from the camp next time.' : null),
 };
 
 // ---- mission 2: Hold the Line -----------------------------------------------------------------------------
@@ -206,29 +206,29 @@ const holdTheLine: Mission = {
   title: 'Hold the Line',
   realm: 'crown',
   enemyRealm: 'horde',
-  blurb: 'The Horde has heard about your valley. Five waves are walking toward it. Be standing after the last one.',
+  blurb: 'The Horde wants the valley back. Defend your base against five waves of attackers.',
   config: { seed: 52, mapSize: 'small', fog: false, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'mission2',
   par: 5,
   intro: [
-    'Five waves, each larger than the last. The fifth is led by a Horde champion, who will want to meet yours.',
-    'Fight beside your base. It shoots back, and wounded units heal next to it between waves.',
-    'Every enemy that falls pays a little feed and iron. Spend it before the next horn.',
+    'The Horde is attacking in five waves, and each wave is bigger than the last. A champion leads the fifth.',
+    'Stay close to your base. It shoots at enemies, and wounded units heal beside it.',
+    'You earn a little feed and iron for every enemy you kill. Spend it before the next wave.',
   ],
-  outro: 'Five waves went in. The valley is quieter now, and slightly better fertilised.',
+  outro: 'They\'re falling back, Marshal! We held them off.',
   hints: [
-    { atTick: 0, text: 'Plant at once with P. The first wave needs a little over a minute to arrive, so train Royal Guards first: they take 30% less damage while standing still.' },
-    { when: (w) => (w.siege?.wave ?? 0) >= 1, text: 'The horn means a wave has started walking. Keep your army close to the base and let them come to you.' },
-    { when: (w) => (w.siege?.cleared ?? 0) >= 2, text: 'Upgrade between waves. A Keep trains Tyrant Riders, supports a bigger army and earns you a decree.' },
-    { when: (w) => (w.siege?.cleared ?? 0) >= 4, text: 'The last wave brings a champion. Save Stomp for the moment everyone is standing next to yours.' },
+    { atTick: 0, text: 'Press P to plant your base right away. Then train Royal Guards. They take 30% less damage while standing still.' },
+    { when: (w) => (w.siege?.wave ?? 0) >= 1, text: 'That horn means a wave is on its way. Keep your army near the base and let them come to you.' },
+    { when: (w) => (w.siege?.cleared ?? 0) >= 2, text: 'Upgrade to a Keep between waves. It lets you train Tyrant Riders and build a bigger army.' },
+    { when: (w) => (w.siege?.cleared ?? 0) >= 4, text: 'The last wave has a champion. Save Stomp until the enemies are crowded around yours.' },
   ],
   objectives: [
     obj('waves', 'Beat five waves', (w) => (w.siege?.cleared ?? 0) >= HOLD_WAVES, { progress: (w) => count(w.siege?.cleared ?? 0, HOLD_WAVES) }),
     obj('fortress', 'Upgrade the base to a Fortress', (w, p) => topTier(w, p) >= 3, { optional: true }),
   ],
   setup: setupHoldTheLine,
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The Horde has the valley.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The Horde has taken the valley.' : null),
 };
 
 // ---- mission 3: The Raid ----------------------------------------------------------------------------------
@@ -285,27 +285,27 @@ const theRaid: Mission = {
   title: 'The Raid',
   realm: 'horde',
   enemyRealm: 'crown',
-  blurb: 'A Crown outpost, three guards and very little income. Do not knock the walls down. Take the base itself.',
+  blurb: 'The Crown has built an outpost on Horde land. Capture it without destroying it.',
   config: { seed: 77, mapSize: 'small', fog: true, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   intro: [
-    'The Crown planted an Outpost where it had no business. It has three guards, a thin income and a firm belief that nobody will come.',
-    `You will come. Shade Agents turn a planted base against its owner, but they train only at a Keep. Get one, train a few, and send Flankers ahead to pull the guards away.`,
-    'Lose your Siege Corps and the raid is over.',
+    'The outpost has only a few guards, and they aren\'t expecting an attack.',
+    'Shade Agents can capture an enemy base, but you need a Keep to train them. Use your Flankers to lure the guards away, then send the agents in.',
+    'Protect your Siege Corps. If it falls, the mission is over.',
   ],
-  outro: 'Outpost captured. The guards arrived two seconds after the new owner. Your Siege Corps now has a second base and the Crown has one fewer.',
+  outro: 'The outpost is ours, Warchief! They never saw us coming.',
   hints: [
-    { atTick: 0, text: 'Plant the Siege Corps on open grass near the nodes with P, then upgrade it to a Keep with U. Agents need the Keep.' },
+    { atTick: 0, text: 'Press P to plant your base near some resources, then press U to upgrade it to a Keep. You need a Keep to train Shade Agents.' },
     {
       when: (w) => topTier(w, PLAYER) >= 2,
-      text: `Train Shade Agents. They cost ${SHADE?.cost.feed} feed and ${SHADE?.cost.iron} iron each and stay cloaked beyond 2.5 tiles unless they attack. One agent takes 6 seconds to turn an Outpost; three take 2.`,
+      text: `Train a few Shade Agents for ${SHADE?.cost.feed} feed and ${SHADE?.cost.iron} iron each. One agent captures an Outpost in 6 seconds. Three can do it in 2.`,
     },
     {
       when: (w) => mine(w, PLAYER, 'shade_agent').length >= 2,
-      text: 'Send the Flankers at the guards first. Once the guards are chasing them, walk the agents to the base and order Capture on it.',
+      text: 'Attack the guards with your Flankers and lead them away. Then send your agents to capture the base.',
     },
     {
       atTick: minutes(8),
-      text: 'Guards that see an agent attack it first. Do not send agents in while the guards are standing next to the base.',
+      text: 'Guards attack agents on sight. Lure them away from the base before you send the agents in.',
     },
   ],
   objectives: [
@@ -342,29 +342,29 @@ const theHunt: Mission = {
   title: 'The Hunt',
   realm: 'horde',
   enemyRealm: 'crown',
-  blurb: `Three mercenary camps, ${HUNT_MINUTES} minutes, and a warchief who has been told to be back for dinner.`,
+  blurb: `Mercenaries have taken over the Horde's wells. Clear three of their camps in ${HUNT_MINUTES} minutes.`,
   config: { seed: 118, mapSize: 'medium', fog: true, neutrals: true, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'mission3',
   par: 9,
   intro: [
-    'The Crown pays mercenaries to sit on the good ground. Remove any three of their camps and the good ground is yours.',
-    `You have ${HUNT_MINUTES} minutes. The Crown itself will not leave its base today.`,
-    'Warchief Ash learns something from every kill nearby. Keep your champion in the fight, and keep the fight one camp at a time.',
+    'Mercenary camps are scattered across the map, close to the best resources. Destroy any three of them.',
+    `You have ${HUNT_MINUTES} minutes. The Crown won't attack you in this mission.`,
+    'Keep Warchief Ash in the fight. Champions gain experience from enemies killed nearby.',
   ],
-  outro: 'Three camps cleared. The mercenaries have sent an invoice to the Crown. The Crown has sent it back.',
+  outro: 'That\'s three camps down, Warchief. The rest are running.',
   hints: [
-    { atTick: 0, text: 'Plant, train a few Flankers and Royal Guards, then scout. Camps sit beside the richest nodes, and the closest are the weakest.' },
-    { when: (w) => clearedCamps(w) >= 1, text: 'One down. Heal at your base before the next one: a rested army beats a fast one.' },
-    { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'Banner is unlocked. Press W in the middle of a fight, when your units are already hurt: it heals a quarter of their health.' },
-    { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Send everyone.' },
+    { atTick: 0, text: 'Plant your base and train a few Flankers and Royal Guards. The camps closest to you are the weakest.' },
+    { when: (w) => clearedCamps(w) >= 1, text: 'One camp down. Let your army heal at the base before you attack the next one.' },
+    { when: (w) => heroLevel(w, PLAYER) >= 2, text: 'You\'ve unlocked Banner. Press W in the middle of a fight to heal your army and make it stronger.' },
+    { atTick: minutes(HUNT_MINUTES - 4), text: 'Four minutes left. Attack with everything you have.' },
   ],
   objectives: [
     obj('camps', `Clear three camps before ${HUNT_MINUTES}:00`, (w) => clearedCamps(w) >= HUNT_CAMPS, { progress: (w) => count(clearedCamps(w), HUNT_CAMPS) }),
     obj('hero', 'Bring your champion to level 4', (w, p) => heroLevel(w, p) >= 4, { optional: true, progress: (w, p) => count(heroLevel(w, p), 4) }),
   ],
   setup: setupTheHunt,
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. The hunt is over.' : w.tick > minutes(HUNT_MINUTES) ? 'Out of time. The camps are still there.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell. The hunt is over.' : w.tick > minutes(HUNT_MINUTES) ? 'Out of time. The mercenaries still hold the wells.' : null),
 };
 
 // ---- mission 5: Citadel War -------------------------------------------------------------------------------
@@ -374,34 +374,34 @@ const citadelWar: Mission = {
   title: 'Citadel War',
   realm: 'marsh',
   enemyRealm: 'crown',
-  blurb: 'A full war against a Warlord of the Crown on a map with lakes. Their walls are thicker. Your roads are wetter.',
+  blurb: 'The Citadel guards the road to the dam. Destroy every Crown base on the map.',
   config: { seed: 4711, mapSize: 'medium', fog: true, neutrals: true, difficulty: 'warlord', startingResources: 'standard' },
   intro: [
-    'The Crown has been building toward a Citadel for years. You have been building toward one for about four minutes.',
-    'The Marsh Lords wade. Land units cross water at 70% speed and Marsh Rangers swim faster than they walk. The Crown goes around.',
-    'Eliminate every Siege Corps the Crown owns. A Citadel, a captured base and three cleared camps are worth doing on the way.',
+    'This is a full battle against a strong opponent. The Crown will expand, upgrade and attack.',
+    'Use the water. Your units can wade through lakes, but the Crown has to go around them.',
+    'To win, destroy or capture every enemy base and Siege Corps.',
   ],
-  outro: 'The last Siege Corps fell. The Crown has nothing left to rebuild with, which is the only kind of peace it respects.',
+  outro: 'The Citadel\'s ours, Reeve. The Crown is pulling out.',
   hints: [
-    { atTick: 0, text: 'Plant, upgrade and train. Send one fast unit to find their base. The Crown turtles, upgrades early and expands before it attacks.' },
+    { atTick: 0, text: 'Plant, upgrade and train an army. Send one fast unit to scout for the Crown\'s base.' },
     {
       atTick: minutes(5),
-      text: 'Expect company soon. Bases fire on anything in range, so fight under your own. Marsh Rangers hit flyers and cannot be caught in water.',
+      text: 'The Crown will attack soon. Fight near your base so it can help you.',
     },
     {
       when: (w) => topTier(w, PLAYER) >= 3,
-      text: 'Fortress unlocks River Reapers, Breachers and Skybacks. Reapers hit 25% harder in water. Breachers do 150% extra damage to planted bases.',
+      text: 'You can now train River Reapers, Breachers and Skybacks. Breachers are the best unit for destroying bases.',
     },
     {
       when: (w) => (w.players[PLAYER]?.stats.basesCaptured ?? 0) === 0 && mine(w, PLAYER, 'shade_agent').length >= 2,
-      text: 'Agents capture a planted base when its guards are elsewhere. Lure the army out with Rangers, then send them in.',
+      text: 'Your Shade Agents can capture enemy bases. Lure the defenders away first.',
     },
   ],
   objectives: [
-    obj('win', 'Eliminate the Crown', (w) => w.players[ENEMY]?.eliminated === true),
-    obj('citadel', 'Reach Citadel tier', (w, p) => topTier(w, p) >= 4, { optional: true }),
+    obj('win', 'Destroy the Crown\'s forces', (w) => w.players[ENEMY]?.eliminated === true),
+    obj('citadel', 'Upgrade a base to a Citadel', (w, p) => topTier(w, p) >= 4, { optional: true }),
     obj('capture', 'Capture an enemy base', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
-    obj('camps', 'Clear three neutral camps', (w) => clearedCamps(w) >= 3, { optional: true, progress: (w) => count(clearedCamps(w), 3) }),
+    obj('camps', 'Clear three mercenary camps', (w) => clearedCamps(w) >= 3, { optional: true, progress: (w) => count(clearedCamps(w), 3) }),
   ],
   art: 'mission3',
   par: 20,

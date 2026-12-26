@@ -98,20 +98,20 @@ function group(g: (typeof GROUPS)[number] | undefined): HTMLElement | null {
 export function createHelpScreen(ctx: ScreenContext): ScreenInstance {
   const tiers = BASE_TIERS.map((t) => t.name).join(', ');
   const concepts: { icon: IconName; title: string; text: string }[] = [
-    { icon: 'bricks', title: 'Planting', text: `A Siege Corps carries a base on its back. Plant it and it takes ${PLANT_TICKS / ticks} seconds to become a base that harvests, trains and shoots. Dotted lines show which feed and iron it is collecting. Pack it up to move on. Lose the last one and you lose the war.` },
-    { icon: 'arrowup', title: 'Tiers', text: `A planted base upgrades in place: ${tiers}. Higher tiers harvest more, take more punishment and unlock heavier units. Breachers wait for tier ${UNITS['breacher']?.minTier ?? 3}.` },
-    { icon: 'people', title: 'Population', text: `Every unit uses population. Each planted base raises your cap: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, to a hard limit of ${MAX_POP}. At the cap you cannot train more.` },
-    { icon: 'dragon', title: 'Champion', text: 'One per side. It gains levels from kills nearby, up to level 5, and learns Stomp, then Banner, then Roar. If it falls it returns at your base after a wait.' },
-    { icon: 'award', title: 'Decrees', text: 'Each time you reach a new tier for the first time, you choose one of three bonuses. It lasts the whole battle. The clock waits while you read.' },
-    { icon: 'heart', title: 'Healing and veterans', text: 'Units out of a fight heal beside your base. Two kills make a unit Seasoned, five a Veteran, nine Elite. Each rank adds health and damage, so retreating pays.' },
-    { icon: 'eye', title: 'Fog', text: 'You see what your units and bases see. Ground you have seen stays on the map but dimmed, and enemies there are hidden. Skybacks see furthest.' },
-    { icon: 'lock', title: 'Capture', text: `${UNITS['shade_agent']?.name ?? 'Shade Agents'} that stand beside an enemy planted base for a few seconds flip it to your side. Cloaked, they are seen only up close.` },
-    { icon: 'shield', title: 'Last Stand', text: 'Waves walk at your base and keep growing. Every fifth one brings a champion. It ends when your last base falls, and your best wave is remembered.' },
-    { icon: 'crown', title: 'Realms', text: `${REALMS.crown.name} out-last, ${REALMS.horde.name} out-run and ${REALMS.marsh.name} out-flank. All three field the same ten units, with one rule bent each.` },
+    { icon: 'bricks', title: 'Planting', text: `Your Siege Corps is a base that can walk. Plant it near feed and iron, and after ${PLANT_TICKS / ticks} seconds it starts gathering, training and shooting. You can pack it up and move at any time. If you lose your last one, you lose the battle.` },
+    { icon: 'arrowup', title: 'Tiers', text: `You can upgrade a planted base: ${tiers}. Each tier gathers more, has more health and unlocks stronger units.` },
+    { icon: 'people', title: 'Population', text: `Every unit takes up population. Each planted base raises your limit: ${BASE_TIERS.map((t) => t.popCap).join(', ')} by tier, up to ${MAX_POP} in total.` },
+    { icon: 'dragon', title: 'Champion', text: 'You have one champion. They level up from kills nearby, up to level 5, and learn Stomp, Banner and Roar. If they fall, they come back at your base after a short wait.' },
+    { icon: 'award', title: 'Decrees', text: 'The first time you reach each new tier, choose one of three bonuses. It lasts the whole battle. The game pauses while you choose.' },
+    { icon: 'heart', title: 'Healing and veterans', text: 'Units heal near your base when they\'re out of combat. They also rank up after two, five and nine kills, gaining health and damage each time.' },
+    { icon: 'eye', title: 'Fog', text: 'You can only see what your units and bases can see. Enemies are hidden in the darker areas you\'ve already explored. Skybacks see the farthest.' },
+    { icon: 'lock', title: 'Capture', text: `${UNITS['shade_agent']?.name ?? 'Shade Agents'} can capture an enemy base by standing next to it for a few seconds. Enemies only see them up close.` },
+    { icon: 'shield', title: 'Last Stand', text: 'Survive as many waves as you can. They keep getting bigger, and every fifth wave has a champion. The game ends when your last base falls.' },
+    { icon: 'crown', title: 'Realms', text: `${REALMS.crown.name} has strong bases, ${REALMS.horde.name} trains fast and cheap, and ${REALMS.marsh.name} can cross water. All three use the same ten units.` },
   ];
 
   const { el } = screenFrame(
-    { title: 'How to play', subtitle: 'The rules that matter, then every control.', ctx, class: 'dk-help' },
+    { title: 'How to play', subtitle: 'The basics, then the controls.', ctx, class: 'dk-help' },
     SectionHead('Rules', undefined, 'book'),
     h(
       'div',

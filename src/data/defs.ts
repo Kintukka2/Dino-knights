@@ -90,29 +90,29 @@ export interface RealmDef {
 export const REALMS: Record<Realm, RealmDef> = {
   crown: {
     id: 'crown', name: 'The Crown', color: 0x3a63b8,
-    tagline: 'Walls first. Then the war.',
-    playstyle: 'Slow, sturdy, hard to dislodge. Wins by out-lasting you.',
+    tagline: 'Strong walls. Stronger knights.',
+    playstyle: 'Slow but tough. Build strong bases and outlast your enemies.',
     perks: [
-      { id: 'fortified', name: 'Fortified', desc: 'Planted bases have 20% more health and their defences hit 15% harder.' },
+      { id: 'fortified', name: 'Fortified', desc: 'Bases have 20% more health and deal 15% more damage.' },
       { id: 'drilled', name: 'Drilled', desc: 'Units take 10% longer to train.' },
     ],
     baseHpMult: 1.2, baseDefMult: 1.15, trainTimeMult: 1.1, plunder: 0, wadeLandUnits: false, harvestMult: 1, costMult: 1,
   },
   horde: {
     id: 'horde', name: 'The Horde', color: 0xb23a2a,
-    tagline: 'Take it before they finish building it.',
-    playstyle: 'Fast, cheap, brutal. Wins early or not at all.',
+    tagline: 'Hit first. Hit hard.',
+    playstyle: 'Fast and cheap. Attack early and overwhelm your enemies with numbers.',
     perks: [
       { id: 'raiders', name: 'Raiders', desc: 'Units train 30% faster and cost 10% less.' },
-      { id: 'plunder', name: 'Plunder', desc: 'Every kill returns 20% of the victim\'s cost as feed.' },
+      { id: 'plunder', name: 'Plunder', desc: 'Every kill earns feed worth 20% of the enemy\'s cost.' },
       { id: 'brittle', name: 'Brittle walls', desc: 'Planted bases have 10% less health.' },
     ],
     baseHpMult: 0.9, baseDefMult: 1, trainTimeMult: 0.7, plunder: 0.2, wadeLandUnits: false, harvestMult: 1, costMult: 0.9,
   },
   marsh: {
     id: 'marsh', name: 'The Marsh Lords', color: 0x2c8a80,
-    tagline: 'The water is a road. Theirs is not.',
-    playstyle: 'Mobile and patient. Strikes from places you cannot follow.',
+    tagline: 'The water is on our side.',
+    playstyle: 'Rich and mobile. Cross water that stops everyone else.',
     perks: [
       { id: 'fording', name: 'Fording', desc: 'Land units can wade through water at 70% speed.' },
       { id: 'deep-roots', name: 'Deep roots', desc: 'Planted bases harvest 30% more from nearby nodes, and units cost 5% less.' },
@@ -124,7 +124,7 @@ export const REALMS: Record<Realm, RealmDef> = {
 export const UNITS: Record<string, UnitDef> = {
   flanker: {
     id: 'flanker', name: 'Flanker', dino: 'Raptor', role: 'Fast raider',
-    blurb: 'Light riders on feathered raptors. They arrive first and leave the same way.',
+    blurb: 'Fast riders on feathered raptors. Good for scouting, raiding and flanking.',
     layer: 'land', hp: 190, speed: 4.6, sight: 8, drawTiles: 2.0, radius: 0.4,
     cost: { feed: 120, iron: 60 }, buildTime: 7, minTier: 1, pop: 1, armor: 'light',
     attack: { damage: 15, damageType: 'slash', range: 1.3, cooldown: 0.7, canHitAir: false },
@@ -132,7 +132,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   royal_guard: {
     id: 'royal_guard', name: 'Royal Guard', short: 'Guard', dino: 'Allosaurus', role: 'Line defender',
-    blurb: 'Plate-armored lancers on allosaurs. They hold ground and hurt whatever charges them.',
+    blurb: 'Armored lancers on allosaurs. Tough front-line fighters who are strongest when they stand still.',
     layer: 'land', hp: 480, speed: 2.6, sight: 7, drawTiles: 2.4, radius: 0.55,
     cost: { feed: 250, iron: 250 }, buildTime: 14, minTier: 1, pop: 2, armor: 'heavy',
     attack: { damage: 34, damageType: 'pierce', range: 1.8, cooldown: 1.1, canHitAir: false },
@@ -140,7 +140,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   tyrant_rider: {
     id: 'tyrant_rider', name: 'Tyrant Rider', short: 'Tyrant', dino: 'Tyrannosaurus', role: 'Shock cavalry',
-    blurb: 'Armored knights on tyrannosaurs. They break formations and die to massed spears.',
+    blurb: 'Heavy knights on tyrannosaurs. They beat almost anything on the ground but can\'t hit flyers.',
     layer: 'land', hp: 650, speed: 2.4, sight: 7, drawTiles: 2.6, radius: 0.65,
     cost: { feed: 300, iron: 200 }, buildTime: 16, minTier: 2, pop: 3, armor: 'heavy',
     attack: { damage: 60, damageType: 'crush', range: 1.6, cooldown: 1.3, canHitAir: false },
@@ -148,18 +148,18 @@ export const UNITS: Record<string, UnitDef> = {
   },
   shade_agent: {
     id: 'shade_agent', name: 'Shade Agents', short: 'Agents', dino: 'Velociraptor', role: 'Infiltrator',
-    blurb: 'Hooded operatives with raptor hounds. They can turn a planted base against its owner.',
+    blurb: 'Stealthy agents with trained raptors. They can capture enemy bases.',
     layer: 'land', hp: 130, speed: 3.9, sight: 7, drawTiles: 2.2, radius: 0.45,
     cost: { feed: 150, iron: 150 }, buildTime: 12, minTier: 2, pop: 2, armor: 'light',
     attack: { damage: 11, damageType: 'slash', range: 1.1, cooldown: 0.8, canHitAir: false },
     traits: [
       { id: 'cloak', name: 'Cloak', desc: 'Unseen by enemies beyond 2.5 tiles unless attacking.' },
-      { id: 'capture', name: 'Capture', desc: 'Standing beside an enemy planted base for a few seconds flips it to your side.' },
+      { id: 'capture', name: 'Capture', desc: 'Stand next to an enemy base for a few seconds to capture it.' },
     ],
   },
   marsh_ranger: {
     id: 'marsh_ranger', name: 'Marsh Ranger', short: 'Ranger', dino: 'Plesiosaurus', role: 'Amphibious raider',
-    blurb: 'Spear-bearers on long-necked swimmers. The only early unit that can hit flyers.',
+    blurb: 'Spear throwers on plesiosaurs. Fast in water and able to hit flyers.',
     layer: 'amphibious', hp: 270, speed: 3.4, sight: 7, drawTiles: 2.6, radius: 0.5,
     cost: { feed: 180, iron: 120 }, buildTime: 12, minTier: 2, pop: 2, armor: 'medium',
     attack: { damage: 20, damageType: 'pierce', range: 3.5, cooldown: 1.1, canHitAir: true },
@@ -167,7 +167,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   powderback: {
     id: 'powderback', name: 'Powderback', dino: 'Ankylosaurus', role: 'Mobile artillery',
-    blurb: 'A cannon strapped to an armored ankylosaur. Slow, loud, and wasted on anything that is already close.',
+    blurb: 'A cannon on an ankylosaur\'s back. Powerful at long range but helpless up close.',
     layer: 'land', hp: 420, speed: 1.2, sight: 8, drawTiles: 2.6, radius: 0.7,
     cost: { feed: 350, iron: 350 }, buildTime: 22, minTier: 2, pop: 3, armor: 'medium',
     attack: { damage: 85, damageType: 'blast', range: 8, cooldown: 3.2, minRange: 2.5, splash: 1.8, canHitAir: false },
@@ -175,7 +175,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   siege_corps: {
     id: 'siege_corps', name: 'Siege Corps', dino: 'Brachiosaurus', role: 'Base carrier',
-    blurb: 'A brachiosaur with a fortress on its back. Plant it to found a base; lose the last one and you lose the war.',
+    blurb: 'A brachiosaur with a fortress on its back. Plant it to build a base. Lose your last one and you lose the battle.',
     layer: 'land', hp: 3000, speed: 0.9, sight: 9, drawTiles: 6.0, radius: 1.4,
     cost: { feed: 700, iron: 600 }, buildTime: 45, minTier: 2, pop: 0, armor: 'structure',
     attack: null,
@@ -186,7 +186,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   breacher: {
     id: 'breacher', name: 'Breacher', dino: 'Triceratops', role: 'Wall breaker',
-    blurb: 'Iron-plated triceratops with a ram frill. Walls are what they are for.',
+    blurb: 'An armored triceratops built to smash bases.',
     layer: 'land', hp: 950, speed: 1.6, sight: 6, drawTiles: 2.8, radius: 0.7,
     cost: { feed: 350, iron: 300 }, buildTime: 20, minTier: 3, pop: 3, armor: 'heavy',
     attack: { damage: 70, damageType: 'crush', range: 1.4, cooldown: 2.0, canHitAir: false },
@@ -194,7 +194,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   river_reaper: {
     id: 'river_reaper', name: 'River Reaper', short: 'Reaper', dino: 'Spinosaurus', role: 'Coastal heavy cavalry',
-    blurb: 'Knights on sail-backed spinosaurs. They ignore the shoreline and hit harder in it.',
+    blurb: 'Heavy knights on spinosaurs. Even stronger when they fight in water.',
     layer: 'amphibious', hp: 720, speed: 2.2, sight: 7, drawTiles: 2.8, radius: 0.65,
     cost: { feed: 320, iron: 280 }, buildTime: 18, minTier: 3, pop: 3, armor: 'heavy',
     attack: { damage: 55, damageType: 'slash', range: 1.7, cooldown: 1.3, canHitAir: false },
@@ -202,7 +202,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   skyback: {
     id: 'skyback', name: 'Skyback', dino: 'Pteranodon', role: 'Aerial scout',
-    blurb: 'Lancers on pteranodons. Nothing on the ground can reach them except spears and bases.',
+    blurb: 'Lancers on pteranodons. Only Marsh Rangers, champions, bases and other Skybacks can hit them.',
     layer: 'air', hp: 160, speed: 5.2, sight: 10, drawTiles: 2.8, radius: 0.5,
     cost: { feed: 200, iron: 150 }, buildTime: 12, minTier: 3, pop: 2, armor: 'light',
     attack: { damage: 22, damageType: 'pierce', range: 1.6, cooldown: 1.0, canHitAir: true },
@@ -210,7 +210,7 @@ export const UNITS: Record<string, UnitDef> = {
   },
   champion: {
     id: 'champion', name: 'Champion', dino: 'Tyrannosaurus', role: 'Hero',
-    blurb: 'One per side. Gains levels from nearby kills, and returns to your base after falling.',
+    blurb: 'Your hero. Levels up from nearby kills and returns to your base after falling.',
     layer: 'land', hp: 850, speed: 3.0, sight: 9, drawTiles: 3.5, radius: 0.7,
     cost: { feed: 300, iron: 200 }, buildTime: 30, minTier: 1, pop: 0, armor: 'heavy',
     attack: { damage: 46, damageType: 'slash', range: 1.7, cooldown: 1.0, canHitAir: true },
@@ -251,7 +251,7 @@ export interface TierDef {
 export const BASE_TIERS: TierDef[] = [
   { tier: 1, name: 'Outpost', upgradeCost: null, upgradeTime: 0, buildRadius: 6, income: 2, hpMultiplier: 1, popCap: 12,
     defense: { damage: 10, damageType: 'pierce', range: 5, cooldown: 1 }, veteran: { hp: 0, damage: 0 },
-    blurb: 'A timber platform with a few archers. Enough to found a base.' },
+    blurb: 'A wooden platform with a few archers.' },
   { tier: 2, name: 'Keep', upgradeCost: { feed: 200, iron: 150 }, upgradeTime: 15, buildRadius: 8, income: 3, hpMultiplier: 1.5, popCap: 20,
     defense: { damage: 18, damageType: 'pierce', range: 6, cooldown: 1 }, veteran: { hp: 0, damage: 0 },
     blurb: 'A palisade and a watchtower. Unlocks cavalry, artillery and a second Siege Corps.' },

@@ -24,7 +24,7 @@ export function showBriefing(o: BriefingOptions): void {
       { class: 'dk-brief__objectives' },
       h('h3', { class: 'dk-brief__head' }, 'Objectives'),
       h('ul', null, ...m.objectives.filter((x) => !x.hidden).map((x) => h('li', null, x.optional ? 'Bonus: ' : '', x.text))),
-      h('p', { class: 'dk-brief__par' }, `One star for winning, one for doing it inside ${m.par} minutes, one for a bonus objective.`),
+      h('p', { class: 'dk-brief__par' }, `Earn a star for winning, a star for finishing in ${m.par} minutes, and a star for a bonus objective.`),
     ),
   );
   let accepted = false;
@@ -53,7 +53,7 @@ export function showBriefing(o: BriefingOptions): void {
 
 const css = `
 .dk-brief { display: grid; gap: 12px; max-width: 760px; }
-.dk-brief__art { height: 150px; background-size: cover; background-position: 50% 22%; border: 1px solid var(--edge); box-shadow: var(--inset-hi), var(--shadow-float); }
+.dk-brief__art { height: 104px; background-size: cover; background-position: 50% 22%; border: 1px solid var(--edge); box-shadow: var(--inset-hi), var(--shadow-float); }
 .dk-brief__line { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink); }
 .dk-brief__head { margin: 8px 0 4px; font: 600 13px var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--brass); }
 .dk-brief__par { margin: 8px 0 0; color: var(--brass-hi); font-size: 15px; }

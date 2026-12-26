@@ -98,7 +98,7 @@ export function createCreditsScreen(ctx: ScreenContext): ScreenInstance {
     ),
   );
   const { el } = screenFrame(
-    { title: 'Credits', subtitle: 'What this game stands on, and under which licence.', ctx, class: 'dk-credits' },
+    { title: 'Credits', subtitle: 'The people and tools behind the game, and their licences.', ctx, class: 'dk-credits' },
     h('div', { class: 'dk-credits__inner' }, ...blocks),
   );
   return { el, onShow: () => focusFirst(el, '.dk-btn') };

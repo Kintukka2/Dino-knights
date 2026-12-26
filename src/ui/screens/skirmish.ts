@@ -10,9 +10,9 @@ import type { ScreenContext, ScreenInstance } from './types';
 const REALM_IDS: Realm[] = ['crown', 'horde', 'marsh'];
 
 const DIFFICULTY: { value: Difficulty; label: string; desc: string }[] = [
-  { value: 'recruit', label: 'Recruit', desc: 'A forgiving opponent. Builds slowly and attacks late. Good for learning to plant.' },
-  { value: 'warlord', label: 'Warlord', desc: 'A steady opponent. Expands, upgrades and attacks in groups.' },
-  { value: 'tyrant', label: 'Tyrant', desc: 'A hard opponent. Expands early and punishes a slow upgrade.' },
+  { value: 'recruit', label: 'Recruit', desc: 'Easy. Builds slowly and attacks late.' },
+  { value: 'warlord', label: 'Warlord', desc: 'Medium. Expands, upgrades and attacks in groups.' },
+  { value: 'tyrant', label: 'Tyrant', desc: 'Hard. Expands early and attacks often.' },
 ];
 
 const SIZES: { value: MapSize; label: string }[] = [
@@ -138,7 +138,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const opponentHint = h('p', { class: 'dk-field__hint' });
   const paintOpponents = () => {
     enemyRows.forEach((r, i) => (r.hidden = i >= opponents));
-    opponentHint.textContent = opponents === 1 ? 'One against one.' : 'Every army fights every other.';
+    opponentHint.textContent = opponents === 1 ? 'One against one.' : 'Every army for itself.';
   };
   const opponentPick = Segmented(
     Array.from({ length: MAX_OPPONENTS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
@@ -223,7 +223,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
         .then(() => ctx.toast(`Seed ${cfg.seed} copied.`, 'ok'))
         .catch(() => ctx.toast('The seed could not be copied. Select it and copy by hand.', 'error'));
     },
-    tooltip: { title: 'Copy seed', body: 'Share it so someone else plays the same map.' },
+    tooltip: { title: 'Copy seed', body: 'Share it with a friend to play the same map.' },
   });
 
   const fog = Toggle({ label: 'Fog of war', hint: 'You only see what your units and bases see.', checked: cfg.fog, onChange: (v) => (cfg.fog = v) });

@@ -14,12 +14,12 @@ import { trainCost } from '../../sim/world';
 
 const ACTION_META: Record<Exclude<ActionId, 'train'>, { icon: HudIconName; label: string; title: string; body: string }> = {
   move: { icon: 'move', label: 'Move', title: 'Move', body: 'Right-click the map or the minimap to send the selection there.' },
-  attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click a point: units walk there and fight anything they meet. A plain right-click does the same.' },
-  stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Drop the current order and hold position.' },
-  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy planted base. Shade Agents standing beside it flip it to your side.' },
+  attackMove: { icon: 'attack', label: 'Attack', title: 'Attack-move', body: 'Click the map to send units there. They\'ll fight anything they meet on the way.' },
+  stop: { icon: 'stop', label: 'Stop', title: 'Stop', body: 'Cancel the current order and stay put.' },
+  capture: { icon: 'capture', label: 'Capture', title: 'Capture', body: 'Right-click an enemy base. Shade Agents next to it will capture it.' },
   plant: { icon: 'plant', label: 'Plant', title: 'Plant base', body: 'Takes 3 seconds. A planted Siege Corps harvests nearby nodes, trains units and shoots back.' },
   unplant: { icon: 'pack', label: 'Pack up', title: 'Pack up', body: 'Takes 3 seconds. The Siege Corps can walk again, but cannot train or harvest while it does.' },
-  upgrade: { icon: 'upgrade', label: 'Upgrade', title: 'Upgrade base', body: 'Raises the tier and unlocks heavier units.' },
+  upgrade: { icon: 'upgrade', label: 'Upgrade', title: 'Upgrade base', body: 'Raise your base to the next tier and unlock stronger units.' },
   rally: { icon: 'rally', label: 'Rally', title: 'Set rally point', body: 'New units go to the point you click on the map or the minimap.' },
 };
 
@@ -180,7 +180,7 @@ export function createCommandCard(ctx: HudCtx): Component {
       return {
         title: def?.name ?? item.defId, body: 'Click to cancel this order.',
         stats: [{ label: 'Time left', value: fmtSecs(secs(item.remaining)) }, { label: 'Refund', value: `${cost.feed} feed, ${cost.iron} iron` }],
-        note: i === 0 ? undefined : 'Waits for the orders ahead of it.',
+        note: i === 0 ? undefined : 'Starts when the units ahead of it are done.',
       };
     });
     return rec;

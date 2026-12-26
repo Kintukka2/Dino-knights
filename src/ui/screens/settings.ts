@@ -41,7 +41,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
   const edge = Toggle({ label: 'Edge scrolling', hint: 'Move the mouse to a screen edge to pan.', checked: s.edgeScroll, onChange: (v) => settings.set({ edgeScroll: v }) });
   const fps = Toggle({ label: 'Show frame rate', hint: 'A small counter in the top corner during play.', checked: s.showFps, onChange: (v) => settings.set({ showFps: v }) });
   const tips = Toggle({ label: 'Show tips', hint: 'Step-by-step advice in battles and Last Stand.', checked: s.showTips, onChange: (v) => settings.set({ showTips: v }) });
-  const motion = Toggle({ label: 'Reduce motion', hint: 'Fades only. No drifting embers or sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
+  const motion = Toggle({ label: 'Reduce motion', hint: 'Turns off embers and sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
   const speed = Segmented(
     SPEEDS.map((v) => ({ value: v, label: `${v}x` })),
     (SPEEDS as readonly number[]).includes(s.defaultSpeed) ? s.defaultSpeed : 1,
@@ -53,7 +53,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
     'div',
     { class: 'dk-preview' },
     h('div', { class: 'dk-preview__bar' }, h('span', { class: 'num' }, 'Feed 400'), h('span', { class: 'num' }, 'Iron 300'), h('span', { class: 'num' }, 'Pop 4 of 12')),
-    h('p', { class: 'dk-preview__text' }, 'The whole interface resizes as you drag. Text stays sharp and nothing wraps off screen.'),
+    h('p', { class: 'dk-preview__text' }, 'Drag the slider to preview the interface size.'),
     h('div', { class: 'dk-preview__row' }, Button({ label: 'Primary', variant: 'primary', onClick: () => undefined }), Button({ label: 'Secondary', onClick: () => undefined })),
   );
 

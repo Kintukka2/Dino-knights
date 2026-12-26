@@ -31,7 +31,7 @@ export function createLastStandScreen(ctx: ScreenContext): ScreenInstance {
     );
   });
   const { el } = screenFrame(
-    { title: 'Last Stand', subtitle: 'One base, no reinforcements, and waves that keep growing. Every fifth one brings a champion.', ctx, class: 'dk-stand' },
+    { title: 'Last Stand', subtitle: 'Defend your base against endless waves. Every fifth wave has a champion.', ctx, class: 'dk-stand' },
     best,
     h('div', { class: 'dk-missions' }, ...cards),
   );

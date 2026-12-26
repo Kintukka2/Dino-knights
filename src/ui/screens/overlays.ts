@@ -68,10 +68,10 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
   const resumeBtn = Button({ label: 'Resume', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
   const items = [
     resumeBtn,
-    Button({ label: 'Restart', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this game', 'This battle ends and a new attempt starts from the beginning.', 'Restart', () => ctx.hooks.restart()) }),
+    Button({ label: 'Restart', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this game', 'You\'ll lose your progress in this battle.', 'Restart', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
-    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit to menu', 'This game ends and is not saved.', 'Quit', () => ctx.hooks.quitToMenu()) }),
+    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit to menu', 'You\'ll lose your progress in this battle. It won\'t be saved.', 'Quit', () => ctx.hooks.quitToMenu()) }),
   ];
   const menu = h('nav', { class: 'dk-pause__menu', 'aria-label': 'Pause menu' }, ...items);
   menu.addEventListener('keydown', (ev) => {
@@ -93,7 +93,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
       h('h2', { class: 'dk-pause__title' }, 'Paused'),
       h('div', { class: 'dk-rule' }),
       menu,
-      h('p', { class: 'dk-pause__foot' }, Kbd('B'), ' pauses without this menu, and you can still give orders. ', Kbd('Esc'), ' opens this menu.'),
+      h('p', { class: 'dk-pause__foot' }, Kbd('B'), ' pauses without this menu, so you can keep giving orders. ', Kbd('Esc'), ' opens this menu.'),
     ),
   );
   return makeOverlay(el, () => window.setTimeout(() => resumeBtn.focus(), 60));
@@ -118,7 +118,7 @@ export function reasonLine(s: GameSummary): string {
   }
   if (s.outcome === 'defeat' && s.note) return s.note;
   if (s.outcome === 'victory') {
-    return s.reason === 'objective' ? `The last objective was met at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'Their last'} Siege Corps fell at ${t}.`;
+    return s.reason === 'objective' ? `You completed the last objective at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'Their last'} Siege Corps fell at ${t}.`;
   }
   return s.reason === 'resign' ? `You resigned at ${t}.` : `Your last base fell at ${t}.`;
 }
