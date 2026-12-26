@@ -58,6 +58,10 @@ export interface UnitDef {
   } | null;
   traits: Trait[];
   isCarrier?: boolean;
+  /** the one hero per side; never trained */
+  isChampion?: boolean;
+  /** label for small buttons, when the full name does not fit */
+  short?: string;
 }
 
 export interface RealmDef {
@@ -127,7 +131,7 @@ export const UNITS: Record<string, UnitDef> = {
     traits: [{ id: 'flank', name: 'Flank', desc: '+50% damage against a target that is busy fighting someone else.' }],
   },
   royal_guard: {
-    id: 'royal_guard', name: 'Royal Guard', dino: 'Allosaurus', role: 'Line defender',
+    id: 'royal_guard', name: 'Royal Guard', short: 'Guard', dino: 'Allosaurus', role: 'Line defender',
     blurb: 'Plate-armored lancers on allosaurs. They hold ground and hurt whatever charges them.',
     layer: 'land', hp: 480, speed: 2.6, sight: 7, drawTiles: 2.4, radius: 0.55,
     cost: { feed: 250, iron: 250 }, buildTime: 14, minTier: 1, pop: 2, armor: 'heavy',
@@ -135,7 +139,7 @@ export const UNITS: Record<string, UnitDef> = {
     traits: [{ id: 'brace', name: 'Brace', desc: 'Takes 30% less damage while standing still.' }],
   },
   tyrant_rider: {
-    id: 'tyrant_rider', name: 'Tyrant Rider', dino: 'Tyrannosaurus', role: 'Shock cavalry',
+    id: 'tyrant_rider', name: 'Tyrant Rider', short: 'Tyrant', dino: 'Tyrannosaurus', role: 'Shock cavalry',
     blurb: 'Armored knights on tyrannosaurs. They break formations and die to massed spears.',
     layer: 'land', hp: 650, speed: 2.4, sight: 7, drawTiles: 2.6, radius: 0.65,
     cost: { feed: 300, iron: 200 }, buildTime: 16, minTier: 2, pop: 3, armor: 'heavy',
@@ -143,7 +147,7 @@ export const UNITS: Record<string, UnitDef> = {
     traits: [{ id: 'charge', name: 'Charge', desc: 'The first hit after running 3 or more tiles deals 80% extra damage.' }],
   },
   shade_agent: {
-    id: 'shade_agent', name: 'Shade Agents', dino: 'Velociraptor', role: 'Infiltrator',
+    id: 'shade_agent', name: 'Shade Agents', short: 'Agents', dino: 'Velociraptor', role: 'Infiltrator',
     blurb: 'Hooded operatives with raptor hounds. They can turn a planted base against its owner.',
     layer: 'land', hp: 130, speed: 3.9, sight: 7, drawTiles: 2.2, radius: 0.45,
     cost: { feed: 150, iron: 150 }, buildTime: 12, minTier: 2, pop: 2, armor: 'light',
@@ -154,7 +158,7 @@ export const UNITS: Record<string, UnitDef> = {
     ],
   },
   marsh_ranger: {
-    id: 'marsh_ranger', name: 'Marsh Ranger', dino: 'Plesiosaurus', role: 'Amphibious raider',
+    id: 'marsh_ranger', name: 'Marsh Ranger', short: 'Ranger', dino: 'Plesiosaurus', role: 'Amphibious raider',
     blurb: 'Spear-bearers on long-necked swimmers. The only early unit that can hit flyers.',
     layer: 'amphibious', hp: 270, speed: 3.4, sight: 7, drawTiles: 2.6, radius: 0.5,
     cost: { feed: 180, iron: 120 }, buildTime: 12, minTier: 2, pop: 2, armor: 'medium',
@@ -189,7 +193,7 @@ export const UNITS: Record<string, UnitDef> = {
     traits: [{ id: 'ram', name: 'Ram', desc: '150% extra damage against planted bases.' }],
   },
   river_reaper: {
-    id: 'river_reaper', name: 'River Reaper', dino: 'Spinosaurus', role: 'Coastal heavy cavalry',
+    id: 'river_reaper', name: 'River Reaper', short: 'Reaper', dino: 'Spinosaurus', role: 'Coastal heavy cavalry',
     blurb: 'Knights on sail-backed spinosaurs. They ignore the shoreline and hit harder in it.',
     layer: 'amphibious', hp: 720, speed: 2.2, sight: 7, drawTiles: 2.8, radius: 0.65,
     cost: { feed: 320, iron: 280 }, buildTime: 18, minTier: 3, pop: 3, armor: 'heavy',
@@ -203,6 +207,15 @@ export const UNITS: Record<string, UnitDef> = {
     cost: { feed: 200, iron: 150 }, buildTime: 12, minTier: 3, pop: 2, armor: 'light',
     attack: { damage: 22, damageType: 'pierce', range: 1.6, cooldown: 1.0, canHitAir: true },
     traits: [{ id: 'far-sight', name: 'Far sight', desc: 'Sees 10 tiles and ignores terrain.' }],
+  },
+  champion: {
+    id: 'champion', name: 'Champion', dino: 'Tyrannosaurus', role: 'Hero',
+    blurb: 'One per side. Gains levels from nearby kills, and returns to your base after falling.',
+    layer: 'land', hp: 850, speed: 3.0, sight: 9, drawTiles: 3.5, radius: 0.7,
+    cost: { feed: 300, iron: 200 }, buildTime: 30, minTier: 1, pop: 0, armor: 'heavy',
+    attack: { damage: 46, damageType: 'slash', range: 1.7, cooldown: 1.0, canHitAir: true },
+    traits: [{ id: 'hero', name: 'Hero', desc: 'Stomp, Banner and Roar unlock at levels 1, 2 and 3. Every level adds health and damage.' }],
+    isChampion: true,
   },
 };
 

@@ -1,5 +1,6 @@
 import { MT, TICK_RATE, dist } from './core';
-import { collisionRadius, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
+import { collisionRadius, hasDecree, inWater, isAir, layerOf, realmOf, unitDef } from './entities';
+import { BANNER } from '../data/champions';
 import { tilePassable } from './pathfinding';
 import { queryRadius, type Grid } from './spatial';
 import type { Entity, Point, World } from './types';
@@ -10,6 +11,8 @@ export function speedOf(world: World, e: Entity): number {
   let s = def.speed;
   if (def.id === 'marsh_ranger' && inWater(world, e)) s *= 1.35;
   else if (def.layer === 'land' && realmOf(world, e.owner).wadeLandUnits && inWater(world, e)) s *= 0.7;
+  if (!def.isCarrier && hasDecree(world, e.owner, 'swift')) s *= 1.15;
+  if (e.ralliedUntil > world.tick) s *= 1 + BANNER.speed;
   return Math.max(1, Math.round((s * MT) / TICK_RATE));
 }
 
@@ -17,7 +20,7 @@ export function speedOf(world: World, e: Entity): number {
 export function stepMovement(world: World, e: Entity): void {
   e.px = e.x;
   e.py = e.y;
-  if (e.state !== 'moving') {
+  if (e.state !== 'moving' || e.frozenUntil > world.tick) {
     e.stillTicks++;
     return;
   }

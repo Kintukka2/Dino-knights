@@ -3,6 +3,7 @@
 import type { Difficulty } from '../../app/config';
 import type { Command, World } from '../types';
 import { thinkEconomy } from './economy';
+import { thinkHero } from './hero';
 import { Mind } from './mind';
 import { thinkMilitary } from './military';
 import type { AiController, AiFactory } from './types';
@@ -31,7 +32,10 @@ export const createAi: AiFactory = (player: number, difficulty: Difficulty, worl
         mind.firstThink = false;
         if (!(p.slow > 0 && mind.rng.next() < p.slow)) thinkEconomy(mind, w, issue);
       }
-      if (tactical) thinkMilitary(mind, w, issue);
+      if (tactical) {
+        thinkHero(w, player, difficulty, issue);
+        thinkMilitary(mind, w, issue);
+      }
     },
   };
 };

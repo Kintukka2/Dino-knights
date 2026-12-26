@@ -144,10 +144,11 @@ export interface ShellServices {
   spriteFor(unitId: string, realm: Realm): string | null;
   /** key art, crests, backdrops from public/art (null if missing) */
   artFor(name: string): string | null;
-  missions: { id: string; title: string; realm: Realm; blurb: string; objectives: string[]; locked: boolean; completed: boolean }[];
+  missions: { id: string; title: string; realm: Realm; blurb: string; objectives: string[]; locked: boolean; completed: boolean; stars: number; par: number; art: string | null }[];
+  progress: { next: string | null; bestWave: number; won: number; quickDifficulty: Difficulty };
 }
 export interface Shell {
-  show(screen: 'title'|'skirmish'|'campaign'|'codex'|'settings'|'credits'|'help'|'none'): void;
+  show(screen: 'title'|'skirmish'|'laststand'|'campaign'|'codex'|'settings'|'credits'|'help'|'none'): void;
   showPause(): void; hidePause(): void;
   showGameOver(summary: GameSummary): void; hideGameOver(): void;
   toast(message: string, kind?: 'info'|'ok'|'error'): void;

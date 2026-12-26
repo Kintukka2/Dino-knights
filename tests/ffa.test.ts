@@ -50,7 +50,7 @@ describe('free-for-all', () => {
     expect(new Set(w.players.map((p) => p.color)).size).toBe(w.players.length);
     expect(sides.map((p) => p.incomeMult)).toEqual([1, 1.3, 1.3, 1.3]);
     expect(w.neutral).toBe(4);
-    for (const p of sides) expect([...w.entities.values()].filter((e) => e.owner === p.id).length).toBe(5);
+    for (const p of sides) expect([...w.entities.values()].filter((e) => e.owner === p.id).length).toBe(6);
   });
 
   it('starts every computer side against a different rival', () => {

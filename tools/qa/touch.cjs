@@ -32,7 +32,7 @@ async function run(browser, name, viewport) {
 
   await step('nothing in the HUD is off screen or overlapping', async () => {
     const bad = await page.evaluate(() => {
-      const els = ['.hud-top__panel', '.hud-ctl', '.hud-touch', '.hud-mm', '.hud-sel', '.hud-card'].map((s) => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, r]) => r.width > 0);
+      const els = ['.hud-top__panel', '.hud-ctl', '.hud-hero', '.hud-touch', '.hud-mm', '.hud-sel', '.hud-card'].map((s) => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, r]) => r.width > 0);
       const out = [];
       els.forEach(([s, r], i) => {
         if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`${s} off screen`);
@@ -61,7 +61,7 @@ async function run(browser, name, viewport) {
     await page.evaluate(() => { window.__dk.view.zoom = 0.5; });
   });
   await step('Base button returns to the base', async () => { await btn('Go to your next base').tap(); await page.waitForTimeout(1200); ok((await sel()).join() === 'siege_corps', await sel()); });
-  await step('tap selects a unit, then tap on ground moves it', async () => {
+  await step('tap selects a unit, then tap on ground sends it there', async () => {
     await page.evaluate(() => { const { game, view } = window.__dk; const e = [...game.world.entities.values()].find((e) => e.owner === 0 && e.defId === 'royal_guard'); view.centerOnTile(e.x / 1000, e.y / 1000 + 1, game); });
     const u = await unitAt('royal_guard');
     await tap(u.x, u.y);
@@ -70,7 +70,9 @@ async function run(browser, name, viewport) {
       const { game, view } = window.__dk;
       const at = [...game.world.entities.values()].map((e) => [view.world.x + (e.x / 1000) * 64 * view.zoom, view.world.y + (e.y / 1000 - 1) * 64 * view.zoom]);
       for (let y = 110; y < innerHeight * 0.5; y += 10) for (let x = 20; x < innerWidth - 20; x += 10) {
-        if (document.elementFromPoint(x, y).tagName === 'CANVAS' && at.every(([a, b]) => Math.hypot(a - x, b - y) > 100)) return [x, y];
+        // Fingers snap to nearby buttons, so keep clear of the HUD on every side.
+        const clear = [[0, 0], [-25, 0], [25, 0], [0, -25], [0, 25]].every(([dx, dy]) => (document.elementFromPoint(x + dx, y + dy) || {}).tagName === 'CANVAS');
+        if (clear && at.every(([a, b]) => Math.hypot(a - x, b - y) > 100)) return [x, y];
       }
       return null;
     });
@@ -78,7 +80,7 @@ async function run(browser, name, viewport) {
     await tap(...free);
     await page.waitForTimeout(250);
     const u2 = await page.evaluate(() => [...window.__dk.game.selected][0]);
-    ok((await order(u2)) === 'move', `order ${await order(u2)}`);
+    ok((await order(u2)) === 'attackMove', `order ${await order(u2)}`);
   });
   await step('Army selects every unit; Attack then tap attack-moves', async () => {
     await btn('Select all your units').tap();
@@ -113,7 +115,7 @@ async function run(browser, name, viewport) {
   });
   await step('plant, then train a unit', async () => {
     await btn('Go to your next base').tap();
-    await page.locator('.hud-bact', { hasText: 'Plant' }).tap();
+    await page.locator('.cmd', { hasText: 'Plant' }).tap();
     await page.waitForFunction(() => window.__dk.game.carriers()[0].state === 'planted', null, { timeout: 25000 });
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: /^Train Flanker/ }).tap();
@@ -149,7 +151,7 @@ async function run(browser, name, viewport) {
     const r = await page.locator('.dk-modal__box').boundingBox();
     ok(r.x >= 0 && r.x + r.width <= viewport.width && r.y >= 0 && r.y + r.height <= viewport.height, 'briefing off screen');
     await btn('Start mission').tap();
-    await page.waitForFunction(() => window.__dk.game.mission && window.__dk.game.hint, null, { timeout: 30000 });
+    await page.waitForFunction(() => window.__dk.game.mission && window.__dk.game.guide, null, { timeout: 30000 });
     await page.waitForTimeout(400);
     await shot('mission');
     const t = await page.locator('.hud-note').innerText();

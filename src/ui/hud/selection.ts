@@ -8,14 +8,15 @@ import type { Component, HudCtx } from './component';
 import { bar, img, kbd, setText, setWidth, toggle } from './dom';
 import { hudIcon, iconSpan, type HudIconName } from './icons';
 import {
-  activeSubgroup, baseActions, buildSubgroups, captureFraction, fmtSecs, hudState, isBase, isCarrierDef, secs, setActiveSubgroup, stateLabel, tierName,
+  activeSubgroup, baseActions, beats, buildSubgroups, captureFraction, fmtSecs, hudState, isBase, isCarrierDef, secs, setActiveSubgroup, stateLabel, tierName,
   unitStats, upgradeInfo, upgradeProgress, type Subgroup,
 } from './logic';
+import { CHAMPIONS, RANK_NAMES } from '../../data/champions';
 import type { Entity } from '../../sim/types';
 
 const TRAIT_ICON: Record<string, IconName> = {
   flank: 'crosshair', brace: 'shield', charge: 'bolt', cloak: 'eye', capture: 'flag', swimmer: 'droplet', 'siege-fire': 'target',
-  plant: 'house', ram: 'hammer', 'river-assault': 'droplet', 'far-sight': 'binoculars',
+  hero: 'crown', plant: 'house', ram: 'hammer', 'river-assault': 'droplet', 'far-sight': 'binoculars',
 };
 
 export function setHp(fill: HTMLElement, frac: number): void {
@@ -86,6 +87,7 @@ function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
       sfx('click');
       run();
     });
+    b.dataset.coach = label.toLowerCase();
     attachTooltip(b, tip);
     return { b };
   };
@@ -124,12 +126,6 @@ function buildBaseActions(ctx: HudCtx, base: Entity): BactRefs {
       { b: pack.b, check: () => baseActions(game.world, live()).unplant },
       { b: rally.b, check: () => ({ ...baseActions(game.world, live()).rally, toggled: game.commandMode === 'rally' }) },
     );
-  } else if (isCarrierDef(base.defId)) {
-    const plant = mk('plant', 'Plant', 'P', act('plant'), () => ({
-      title: 'Plant base', body: 'Takes 3 seconds. A planted Siege Corps harvests nearby nodes, trains units and shoots back.', hotkey: 'P',
-      note: 'Needs open grass, away from other bases.',
-    }));
-    items.push({ b: plant.b, check: () => ({ enabled: live().state === 'idle' || live().state === 'moving' }) });
   }
   for (const i of items) el.append(i.b);
   return {
@@ -156,7 +152,7 @@ interface View {
 function buildEmpty(): View {
   return {
     sig: 'empty',
-    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' finds your base.'])),
+    root: h('div', { class: 'hud-sel__empty' }, ...(isTouch() ? ['Tap a unit to select it. Then tap the ground to move, or an enemy to attack.'] : ['Nothing selected.', h('br'), 'Click a unit or drag a box. ', h('b', null, 'H'), ' finds your base, ', h('b', null, '0'), ' takes everyone.'])),
     update() {},
   };
 }
@@ -177,7 +173,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const tierBar = isCarrierDef(e.defId) ? h('div', { class: 'hud-one__tier' }) : null;
   if (tierBar) pic.append(tierBar);
 
-  const name = h('div', { class: 'hud-one__name' }, def?.name ?? e.defId);
+  const name = h('div', { class: 'hud-one__name' }, def?.isChampion ? CHAMPIONS[realm].name : (def?.name ?? e.defId));
   const state = h('span', { class: 'hud-state' });
   const sub = h('div', { class: 'hud-one__sub' });
   const hp = bar('');
@@ -187,11 +183,10 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const st = unitStats(e);
 
   if (st && def) {
-    chips.append(chip('Armor ', st.armor, armorTip(def.armor)));
+    if (!isBase(e)) chips.append(chip('Armor ', st.armor, armorTip(def.armor)));
     if (st.damage !== null && st.damageType) {
       chips.append(
         chip('Dmg ', `${st.damage} ${st.damageType}`, damageTip(st.damageType), st.vet ? 'is-vet' : ''),
-        chip('DPS ', String(st.dps), { title: 'Damage per second', body: 'Damage divided by the time between attacks, before armor.' }),
         chip('Range ', st.minRange ? `${st.minRange}-${st.range}` : String(st.range), {
           title: 'Range', body: st.minRange ? `Cannot fire at targets closer than ${st.minRange} tiles.` : 'Tiles from which it can attack.',
           stats: [{ label: 'Hits flyers', value: st.canHitAir ? 'Yes' : 'No', tone: st.canHitAir ? 'ok' : 'dim' }, ...(st.splash ? [{ label: 'Splash', value: `${st.splash} tiles` }] : [])],
@@ -204,11 +199,14 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
         chips.append(
           chip('Defence ', `${t.defense.damage} ${t.defense.damageType}`, { title: 'Base defence', body: 'The planted base shoots anything in range.', stats: [{ label: 'Range', value: `${t.defense.range} tiles` }, { label: 'Cooldown', value: fmtSecs(t.defense.cooldown) }] }),
           chip('Pop cap ', String(t.popCap)),
-          chip('Income ', `${t.income}/s`, { title: 'Income', body: 'Harvested per resource node in reach, per second.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
+          chip('Per node ', `${t.income}/s`, { title: 'Income per node', body: 'Every feed or iron node in reach brings in this much a second.', stats: [{ label: 'Reach', value: `${t.buildRadius} tiles` }] }),
         );
       }
     }
-    if (st.vet) chips.append(chip('Veteran ', `+${Math.round(e.vet.hp * 100)}% hp`, { title: 'Veteran', body: 'Trained at an upgraded base. Starts tougher, and from a Citadel hits harder.' }, 'is-vet'));
+    if (def.isChampion) chips.append(chip('Level ', String(e.rank + 1), { title: 'Champion level', body: 'Rises with every enemy killed near your champion, whoever lands the blow.' }, 'is-vet'));
+    else if (st.vet) chips.append(chip(`${RANK_NAMES[e.rank] || 'Drilled'} `, `+${Math.round(e.vet.hp * 100)}% hp`, { title: 'Veterans', body: 'Units rank up after 2, 5 and 9 kills, and units from a Fortress or Citadel start tougher. Each rank adds 10% health and damage.' }, 'is-vet'));
+    const good = def.isChampion ? [] : beats(def, 2);
+    if (good.length) chips.append(h('span', { class: 'hud-chip is-good' }, `Beats ${good.join(', ')}`));
   }
   for (const t of (def?.traits ?? []).filter((x) => x.id !== 'plant')) {
     const el = h('span', { class: 'hud-trait', tabindex: '0' }, iconSpan(TRAIT_ICON[t.id] ?? 'layers'), t.name);
@@ -222,7 +220,7 @@ function buildOne(ctx: HudCtx, e: Entity, sig: string): View {
   const progT = h('b', { class: 'num' });
   const progL = h('span');
   const prog = h('div', { class: 'hud-prog', hidden: true }, progL, progBar.el, progT);
-  const acts = isCarrierDef(e.defId) ? buildBaseActions(ctx, e) : null;
+  const acts = isBase(e) ? buildBaseActions(ctx, e) : null;
 
   const info = h('div', { class: 'hud-one__info' }, h('div', { class: 'hud-one__title' }, name, state), sub, h('div', { class: 'hud-hp' }, hp.el, hpV), chips, traits, warn, prog, acts?.el);
   const root = h('div', { class: 'hud-one' }, pic, info);
@@ -282,7 +280,7 @@ function buildMulti(ctx: HudCtx, groups: Subgroup[], active: Subgroup, sig: stri
   }
   head.append(h('span', { class: 'hud-multi__total num' }, `${total} selected`));
 
-  const bacts = active.kind !== 'unit' ? buildBaseActions(ctx, active.entities[0] as Entity) : null;
+  const bacts = active.kind === 'base' ? buildBaseActions(ctx, active.entities[0] as Entity) : null;
   const refs = new Map<number, { btn: HTMLElement; fill: HTMLElement; last: number }>();
   const ordered = groups.flatMap((g) => g.entities);
   for (const e of ordered) {
@@ -384,7 +382,7 @@ export function createSelection(ctx: HudCtx): Component {
       let sig = 'empty';
       if (ents.length === 1) {
         const e = ents[0] as Entity;
-        sig = `one:${e.id}:${isBase(e) ? `b${e.tier}` : e.state === 'planting' ? 'p' : 'm'}`;
+        sig = `one:${e.id}:${e.rank}:${isBase(e) ? `b${e.tier}` : e.state === 'planting' ? 'p' : 'm'}`;
       } else if (ents.length > 1 && active) {
         sig = `multi:${active.key}:${ents.map((e) => `${e.id}${isBase(e) ? 'b' : ''}`).join(',')}`;
       }

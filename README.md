@@ -15,22 +15,27 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Menu: **Skirmish** (pick your realm, one to three opponents and their realms, difficulty, map size, seed), **Campaign** (three missions that
-teach the game), **Codex** (every unit, tier and the damage matrix), **Help**, **Settings**, **Credits**.
+Menu: **Play** starts the next campaign mission (the first one teaches the game). **Quick battle** is one press to a fair
+fight on a new map. **Last Stand** is endless waves. **Campaign** has five missions with three stars each. **Custom battle**
+sets realms, one to three opponents, difficulty, map size and seed. Below them: **How to play**, **Codex**, **Settings**, **Credits**.
 
 Useful URL options: `?quick=1&realm=horde&enemy=marsh&seed=77&difficulty=tyrant` starts a skirmish directly.
-Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
+`?quick=1&survival=1&realm=crown` starts a Last Stand. Add `&opponents=3`, or list realms as `&enemy=marsh,crown,horde`, for a free-for-all.
 
 ### Controls
 
 | Input | Action |
 |---|---|
 | Left-click / drag | Select / box-select. Double-click selects that type on screen. Shift adds or removes |
-| Right-click | Context order: move, attack, capture (Shade Agents on a planted base), or set a base's rally point |
-| `A`, then click | Attack-move |
+| Right-click | Go there and fight whatever is on the way. On an enemy: attack. Shade Agents on a planted base: capture |
+| Double right-click | Run there without stopping to fight |
+| `0` / `C` | Select the whole army / the champion |
+| `Q W E` | Champion powers: Stomp, Banner, Roar (while no base is selected) |
+| `Q W E R T` `A S D F G` | Train from the selected planted base |
 | `S` | Stop |
 | `P` / `K` / `U` / `Y` | Siege Corps: plant / pack up / upgrade / set rally point |
-| `Q W E R` `A S D F` `Z X C V` | Train from the selected planted base (grid in unit order) |
+| `B` | Pause. Orders still work |
+| `1 2 3` | Choose a decree when one is offered |
 | `Tab` | Cycle the active type in a mixed selection |
 | `Ctrl+1..9`, `1..9` | Set and recall control groups (press twice to centre) |
 | `H` / `Space` | Jump to your base / to the last alert |
@@ -52,6 +57,13 @@ build up to three carriers to expand.
 **Units.** Flanker, Royal Guard, Tyrant Rider, Shade Agents, Marsh Ranger, Powderback, Breacher, River Reaper,
 Skyback, Siege Corps. Each has an armor type and a damage type (slash, pierce, crush, blast) with a counter matrix,
 and a trait: Flank, Brace, Charge, Cloak and Capture, Swimmer, Siege fire, Ram, River assault, Far sight.
+
+**Champions.** Each side has one: Marshal Rook, Warchief Ash or Reeve Thorn. They gain levels from kills nearby, learn
+three powers, and return to base after falling.
+
+**Decrees.** The first time you reach each new tier you choose one of three bonuses that last the whole battle.
+
+**Veterans and healing.** Units that survive kills gain ranks, and units out of a fight heal beside a base, so retreating pays.
 
 **The map.** Seeded lakes, cliffs, resource clusters and neutral mercenary warbands that guard the good spots and pay
 a bounty when beaten. Fog of war with explored memory. Marsh units and River Reapers use the water; Skybacks ignore it.

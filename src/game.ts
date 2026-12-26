@@ -1,6 +1,8 @@
 import { DEFAULT_CONFIG, type GameConfig, type GameSummary } from './app/config';
 import { REALMS } from './data/defs';
-import type { Mission, Objective } from './campaign/types';
+import { powerDef } from './data/champions';
+import { DECREES } from './data/decrees';
+import type { Mission, Objective, Step } from './campaign/types';
 import { TICK_MS, TICK_RATE } from './sim/core';
 import type { AiController, AiFactory } from './sim/ai/types';
 import type { SimEvent } from './sim/events';
@@ -28,6 +30,16 @@ export interface ObjectiveState {
   done: boolean;
   hidden: boolean;
   optional: boolean;
+  /** live progress such as "2/3", empty when there is none */
+  progress: string;
+}
+
+/** The guide step on screen: what to do, which button to ring, where to point. */
+export interface GuideState {
+  id: string;
+  text: string;
+  focus: string | null;
+  point: { x: number; y: number } | null;
 }
 
 export interface GameOptions {
@@ -36,6 +48,8 @@ export interface GameOptions {
   aiFactory?: AiFactory;
   /** replay these human commands instead of taking input */
   replay?: LoggedCommand[];
+  /** guidance outside missions */
+  steps?: Step[];
 }
 
 export const SPEEDS = [0.5, 1, 2, 4, 8] as const;
@@ -64,6 +78,9 @@ export class Game {
   objectives: ObjectiveState[] = [];
   /** hint text currently shown by the mission, if any */
   hint: string | null = null;
+  guide: GuideState | null = null;
+  /** entity under the pointer, or 0 */
+  hover = 0;
   lastAlert: { x: number; y: number; kind: string; tick: number } | null = null;
   summary: GameSummary | null = null;
   toast: ((msg: string, kind?: 'info' | 'ok' | 'error') => void) | null = null;
@@ -76,6 +93,8 @@ export class Game {
   private eventListeners = new Set<(events: readonly SimEvent[]) => void>();
   private alertListeners = new Set<(a: { x: number; y: number; kind: string }) => void>();
   private overListeners = new Set<(s: GameSummary) => void>();
+  private steps: Step[];
+  private stepIdx = 0;
   private shownHints = new Set<number>();
 
   constructor(opts: GameOptions = {}) {
@@ -92,9 +111,10 @@ export class Game {
     this.replayLog = opts.replay ?? [];
     if (opts.mission) {
       opts.mission.setup(this.world);
-      this.objectives = opts.mission.objectives.map((o) => ({ id: o.id, text: o.text, done: false, hidden: o.hidden === true, optional: o.optional === true }));
+      this.objectives = opts.mission.objectives.map((o) => ({ id: o.id, text: o.text, done: false, hidden: o.hidden === true, optional: o.optional === true, progress: '' }));
     }
-    const wantAi = opts.mission ? opts.mission.enemyAi !== false : true;
+    this.steps = this.isReplay ? [] : (opts.mission?.steps ?? opts.steps ?? []);
+    const wantAi = this.world.siege === null && opts.mission?.enemyAi !== false;
     if (opts.aiFactory && wantAi) {
       for (const p of this.world.players) if (p.id !== this.localPlayer && !p.isNeutral) this.ais.push(opts.aiFactory(p.id, this.config.difficulty, this.world));
     }
@@ -129,6 +149,7 @@ export class Game {
 
   /** Advance by wall-clock milliseconds, running as many fixed ticks as fit at the current speed. */
   update(dtMs: number): void {
+    this.updateGuide();
     if (this.paused || this.world.over) return;
     this.accumulator += Math.min(dtMs, 250) * this.speed;
     let guard = 0;
@@ -170,10 +191,37 @@ export class Game {
     }
   }
 
+  /** Move past finished steps and refresh what the current one points at. */
+  private updateGuide(): void {
+    if (this.steps.length === 0) return;
+    const v = { world: this.world, player: this.localPlayer, selected: this.selected };
+    while (this.stepIdx < this.steps.length && (this.steps[this.stepIdx] as Step).done(v)) this.stepIdx++;
+    const s = this.world.over ? undefined : this.steps[this.stepIdx];
+    this.guide = s ? { id: s.id, text: s.text, focus: s.focus ?? null, point: s.point?.(v) ?? null } : null;
+  }
+
+  /** Stop the step-by-step guide for this game. */
+  skipGuide(): void {
+    this.stepIdx = this.steps.length;
+    this.guide = null;
+  }
+
+  private announce(e: SimEvent): void {
+    const me = this.localPlayer;
+    if (e.type === 'levelUp' && e.owner === me) {
+      const p = (['stomp', 'banner', 'roar'] as const).map(powerDef).find((d) => d.level === e.level);
+      this.toast?.(`Champion level ${e.level}.${p ? ` ${p.name} unlocked: press ${p.hotkey}.` : ''}`, 'ok');
+    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. Back in ${Math.round(e.seconds)} seconds, if a base is planted.`, 'error');
+    else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
+    else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree in force: ${DECREES[e.decree].name}.`, 'ok');
+  }
+
   private publish(events: readonly SimEvent[]): void {
     if (events.length === 0) return;
     for (const l of this.eventListeners) l(events);
     for (const e of events) {
+      this.announce(e);
+      if (e.type === 'wave') this.lastAlert = { x: e.x, y: e.y, kind: 'wave', tick: this.world.tick };
       if (e.type === 'alert' && e.owner === this.localPlayer) {
         this.lastAlert = { x: e.x, y: e.y, kind: e.kind, tick: this.world.tick };
         for (const l of this.alertListeners) l(this.lastAlert);
@@ -194,6 +242,7 @@ export class Game {
       const st = this.objectives[i];
       if (!st) return;
       if (!st.done && o.check(this.world, this.localPlayer)) st.done = true;
+      st.progress = o.progress?.(this.world, this.localPlayer) ?? '';
       if (st.hidden && st.done) st.hidden = false;
     });
   }
@@ -203,7 +252,7 @@ export class Game {
     if (!m || this.world.over) return;
     const w = this.world;
     this.evaluateObjectives();
-    m.hints.forEach((h, i) => {
+    if (!this.guide) m.hints.forEach((h, i) => {
       if (this.shownHints.has(i)) return;
       const due = (h.atTick !== undefined && w.tick >= h.atTick) || (h.when?.(w) ?? false);
       if (due) {
@@ -237,9 +286,18 @@ export class Game {
     const outcome = w.winner === this.localPlayer ? 'victory' : 'defeat';
     this.summary = {
       outcome, reason: w.overReason, ticks: w.tick, config: this.config, stats: w.players.map((p) => p.stats),
+      championLevel: w.players[this.localPlayer]?.champion?.level,
+      ...(w.siege ? { waves: w.siege.cleared } : {}),
+      ...(note ? { note } : {}),
+      ...(this.mission && outcome === 'victory' ? { stars: this.stars(this.mission) } : {}),
     };
-    void note;
     for (const l of this.overListeners) l(this.summary);
+  }
+
+  /** One star for winning, one for beating par, one for any bonus objective. */
+  private stars(m: Mission): number {
+    const inTime = this.world.tick <= m.par * 60 * TICK_RATE;
+    return 1 + (inTime ? 1 : 0) + (this.objectives.some((o) => o.optional && o.done) ? 1 : 0);
   }
 
   // ---- selection and groups ---------------------------------------------------------------

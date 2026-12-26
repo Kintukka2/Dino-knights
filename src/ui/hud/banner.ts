@@ -26,8 +26,8 @@ export function createBanner({ game }: HudCtx): Component {
       if (game.commandMode !== 'none') {
         text = inputCopy(MODE_TEXT[game.commandMode] ?? 'Click a target. Esc cancels.');
         ic = 'crosshair';
-      } else if (game.paused) {
-        text = 'Paused. Orders still queue.';
+      } else if (game.paused && !game.world.players[game.localPlayer]?.offer) {
+        text = inputCopy('Paused. Give orders, then press B to carry on.');
         tone = 'paused';
         ic = 'pause';
       } else if (st.chip && st.chip.until > t) {

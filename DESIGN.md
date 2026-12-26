@@ -60,7 +60,7 @@ with `currentColor`. Unit and ability icons come from cropped sprite art, not fr
   Max content width 1120px. One primary action per screen, brass-filled; everything else is outlined.
 - **In-game HUD** keeps the map visible: top bar (resources, population, game clock), bottom-left minimap,
   bottom-centre selection + command card, right-edge alert feed, top-left objectives. Panels sit on a
-  common 12px margin. Command card is a 4x3 grid of 56px buttons with hotkey badges.
+  common 12px margin. Command card is a 5x2 grid of 64x80px buttons with name, cost and hotkey badge.
 - Minimum supported viewport 1100x680. Everything scales with `--ui-scale` (0.8 to 1.4, a setting).
 
 ## Components (the kit)

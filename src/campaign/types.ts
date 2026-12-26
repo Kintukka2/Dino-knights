@@ -10,6 +10,26 @@ export interface Objective {
   /** does not have to be completed to win */
   optional?: boolean;
   check(world: World, player: number): boolean;
+  /** short live progress, such as "2/3" */
+  progress?(world: World, player: number): string;
+}
+
+/** What a guide step may look at. */
+export interface StepView {
+  world: World;
+  player: number;
+  selected: ReadonlySet<number>;
+}
+
+/** One thing to do next. Steps run in order; each stays on screen until it is done. */
+export interface Step {
+  id: string;
+  text: string;
+  /** HUD element to ring: matches its data-coach attribute */
+  focus?: string;
+  /** place on the map to point an arrow at, in tiles */
+  point?(v: StepView): { x: number; y: number } | null;
+  done(v: StepView): boolean;
 }
 
 export interface MissionHint {
@@ -32,6 +52,12 @@ export interface Mission {
   intro: string[];
   outro: string;
   hints: MissionHint[];
+  /** step-by-step guidance; hints wait until it is finished */
+  steps?: Step[];
+  /** name of the painted backdrop */
+  art: string;
+  /** finish inside this many minutes for a star */
+  par: number;
   objectives: Objective[];
   /** place extra units, trim the enemy, set resources: runs once after the world is created */
   setup(world: World): void;

@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const problems = []; page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 160)); }); page.on('pageerror', (e) => problems.push(e.message));
   const step = async (n, f) => { try { await f(); console.log('OK  ', n); } catch (e) { console.log('FAIL', n, '-', e.message.split('\n')[0]); problems.push(n); } };
-  await page.goto('http://localhost:5173/?quick=1&seed=2024&neutrals=0&fog=0', { waitUntil: 'load' });
+  await page.goto((process.argv[2] || 'http://localhost:5173/') + '?quick=1&seed=2024&neutrals=0&fog=0', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__dk && window.__dk.game, null, { timeout: 90000 });
   await page.waitForTimeout(2000);
   const toScreen = (t) => page.evaluate((t) => { const v = window.__dk.view; return { x: v.world.x + t.x * 64 * v.zoom, y: v.world.y + t.y * 64 * v.zoom }; }, t);
@@ -16,18 +16,18 @@ const { chromium } = require('playwright');
     const sel = await page.evaluate(() => [...window.__dk.game.selected].map((id) => window.__dk.game.world.entities.get(id).defId));
     if (sel.length !== 1 || sel[0] !== 'royal_guard') throw new Error('selected ' + sel);
   });
-  await step('right-click ground moves it there', async () => {
+  await step('right-click ground sends it there, fighting on the way', async () => {
     const u = await unit('royal_guard');
-    await page.mouse.click(300, 300, { button: 'right' });
+    await page.mouse.click(420, 300, { button: 'right' });
     await page.waitForTimeout(300);
     const st = await page.evaluate((id) => { const e = window.__dk.game.world.entities.get(id); return { state: e.state, order: e.order.type }; }, u.id);
-    if (st.order !== 'move') throw new Error('order ' + st.order);
+    if (st.order !== 'attackMove') throw new Error('order ' + st.order);
   });
   await step('drag-box selects several units', async () => {
     await page.evaluate(() => window.__dk.game.selected.clear());
     const b = await page.evaluate(() => { const g = window.__dk.game; const base = g.carriers()[0]; return { x: base.x / 1000, y: base.y / 1000 }; });
     const a = await toScreen({ x: b.x - 3, y: b.y - 14 }), c = await toScreen({ x: b.x + 14, y: b.y - 3 });
-    await page.mouse.move(Math.max(5, a.x), Math.max(70, a.y)); await page.mouse.down(); await page.mouse.move(Math.min(1270, c.x), Math.min(540, c.y), { steps: 8 }); await page.mouse.up();
+    await page.mouse.move(Math.max(5, a.x), Math.max(70, a.y)); await page.mouse.down(); await page.mouse.move(Math.min(1270, c.x), Math.min(480, c.y), { steps: 8 }); await page.mouse.up();
     const n = await page.evaluate(() => window.__dk.game.selected.size);
     if (n < 2) throw new Error('selected ' + n);
   });
@@ -38,7 +38,7 @@ const { chromium } = require('playwright');
   });
   await step('minimap click moves the camera', async () => {
     const before = await page.evaluate(() => window.__dk.view.world.x);
-    await page.mouse.click(220, 575); await page.waitForTimeout(1500);
+    const mm = await page.locator('.hud-mm__cv').boundingBox(); await page.mouse.click(mm.x + mm.width * 0.85, mm.y + mm.height * 0.2); await page.waitForTimeout(1500);
     const after = await page.evaluate(() => window.__dk.view.world.x);
     if (Math.abs(after - before) < 5) throw new Error('camera did not move');
   });
@@ -51,6 +51,13 @@ const { chromium } = require('playwright');
     await q.click(); await page.waitForTimeout(400);
     const n = await page.evaluate(() => window.__dk.game.carriers()[0].queue.length);
     if (n < 1) throw new Error('queue ' + n);
+  });
+  await step('a double right-click runs instead', async () => {
+    await page.keyboard.press('0');
+    await page.mouse.click(700, 300, { button: 'right', clickCount: 2 });
+    await page.waitForTimeout(300);
+    const orders = await page.evaluate(() => [...window.__dk.game.selected].map((id) => window.__dk.game.world.entities.get(id).order.type));
+    if (!orders.includes('move')) throw new Error('orders ' + orders);
   });
   await step('Ctrl+1 sets a group and 1 recalls it', async () => {
     await page.evaluate(() => { const g = window.__dk.game; g.selected.clear(); [...g.world.entities.values()].filter((e) => e.owner === 0 && e.defId === 'flanker').forEach((e) => g.selected.add(e.id)); });

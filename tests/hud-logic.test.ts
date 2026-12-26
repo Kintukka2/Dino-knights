@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_TIERS, UNIT_ORDER } from '../src/data/defs';
+import { BASE_TIERS, UNITS, UNIT_ORDER } from '../src/data/defs';
 import { Game } from '../src/game';
 import { setFootprint } from '../src/sim/entities';
 import {
   GRID_KEYS, activeSubgroup, buildSubgroups, cardLayout, cycleSubgroup, queueEta, queueProgress, popTone, upgradeInfo, upgradeProgress,
-  captureFraction, stateLabel, unitStats,
+  beats, captureFraction, stateLabel, unitStats,
 } from '../src/ui/hud/logic';
 import { miniToTile, pointerToMini, tileToMini, tilesToMilli, viewToMini } from '../src/ui/hud/minimap-math';
 import { spawn } from '../src/sim/world';
@@ -51,44 +51,39 @@ describe('subgroups', () => {
 });
 
 describe('command card layout', () => {
-  it('empty selection gives 12 empty slots', () => {
+  it('empty selection gives ten empty slots', () => {
     const { game } = setup();
     const slots = cardLayout(game, null);
-    expect(slots).toHaveLength(12);
+    expect(slots).toHaveLength(10);
     expect(slots.every((s) => s.kind === 'empty')).toBe(true);
   });
-  it('units get Move, Attack-move on A, Stop on S', () => {
+  it('units get Attack-move on A and Stop on S; moving needs no button', () => {
     const { game } = setup();
     const u = spawn(game.world, 0, 'flanker', 10, 10);
     game.selected.add(u.id);
     const slots = cardLayout(game, activeSubgroup(game));
-    expect(slots.slice(0, 3).map((s) => [s.action, s.hotkey])).toEqual([['move', ''], ['attackMove', 'A'], ['stop', 'S']]);
-    expect(slots[3]?.kind).toBe('empty');
+    expect(slots.slice(0, 2).map((s) => [s.action, s.hotkey])).toEqual([['attackMove', 'A'], ['stop', 'S']]);
+    expect(slots[2]?.kind).toBe('empty');
   });
   it('shade agents also get Capture', () => {
     const { game } = setup();
     const u = spawn(game.world, 0, 'shade_agent', 10, 10);
     game.selected.add(u.id);
-    expect(cardLayout(game, activeSubgroup(game))[3]?.action).toBe('capture');
+    expect(cardLayout(game, activeSubgroup(game))[2]?.action).toBe('capture');
   });
-  it('a travelling carrier can plant, and the rest explain why they are off', () => {
+  it('a travelling carrier shows only what it can do: plant and stop', () => {
     const { game, base } = setup();
     game.selected.add(base.id);
     const slots = cardLayout(game, activeSubgroup(game));
-    const by = Object.fromEntries(slots.filter((s) => s.action).map((s) => [s.action, s]));
-    expect(by.plant?.enabled).toBe(true);
-    expect(by.upgrade?.enabled).toBe(false);
-    expect(by.upgrade?.reason).toBe('Plant the base first.');
-    expect(by.unplant?.reason).toBe('It is not planted.');
+    expect(slots.filter((s) => s.action).map((s) => [s.action, s.enabled])).toEqual([['plant', true], ['stop', true]]);
   });
-  it('a planted base shows ten train buttons in grid order with Q W E R / A S D F / Z X C V', () => {
+  it('a planted base shows ten train buttons in grid order with Q W E R T / A S D F G', () => {
     const { game } = setup();
     plant(game, 4);
     const slots = cardLayout(game, activeSubgroup(game));
     expect(slots.filter((s) => s.kind === 'train').map((s) => s.defId)).toEqual(UNIT_ORDER);
     expect(slots.slice(0, 10).map((s) => s.hotkey).join('')).toBe(GRID_KEYS.slice(0, 10).join(''));
     expect(slots.slice(0, 10).every((s) => s.enabled && !s.locked)).toBe(true);
-    expect(slots[10]?.kind).toBe('empty');
   });
   it('locks units above the base tier and says which tier', () => {
     const { game } = setup();
@@ -193,7 +188,17 @@ describe('unit stats and state', () => {
     expect(unitStats(u)?.vet).toBe(true);
     expect(stateLabel(u)).toBe('Idle');
     u.order = { type: 'attackMove', x: 1, y: 1 };
-    expect(stateLabel(u)).toBe('Attack-moving');
+    expect(stateLabel(u)).toBe('Advancing');
+  });
+});
+
+describe('what beats what', () => {
+  it('agrees both ways and never lists a unit against itself', () => {
+    const all = UNIT_ORDER.map((id) => UNITS[id]!);
+    for (const a of all) {
+      expect(beats(a)).not.toContain(a.name);
+      for (const name of beats(a)) expect(beats(all.find((u) => u.name === name)!, 99), `${a.name} beats ${name}`).not.toContain(a.name);
+    }
   });
 });
 

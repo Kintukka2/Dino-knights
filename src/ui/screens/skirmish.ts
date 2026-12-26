@@ -35,6 +35,8 @@ export function seedFromText(text: string): number {
 export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const { services } = ctx;
   const cfg: GameConfig = { ...DEFAULT_CONFIG, mode: 'skirmish' };
+  cfg.difficulty = services.progress.quickDifficulty;
+  cfg.seed = 1 + Math.floor(Math.random() * 999_999);
   let seedText = String(cfg.seed);
 
   // ----- realm pickers -----
@@ -231,11 +233,11 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const summary = h('p', { class: 'dk-summary' });
   function paintSummary(): void {
     const d = DIFFICULTY.find((x) => x.value === cfg.difficulty)?.label ?? '';
-    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name))}. ${d}, ${cfg.mapSize} map, seed ${cfg.seed}.`;
+    summary.textContent = `${REALMS[cfg.playerRealm].name} against ${listOf(sideRealms(cfg).slice(1).map((r) => REALMS[r].name))}. ${d}, ${cfg.mapSize} map.`;
   }
 
   const start = Button({
-    label: 'Start skirmish',
+    label: 'Start battle',
     icon: 'play',
     variant: 'primary',
     size: 'lg',
@@ -250,12 +252,17 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
     field('Opponents', opponentPick.el, opponentHint),
     field('Difficulty', difficulty.el, diffDesc),
     field('Map size', sizes.el, sizeHint),
-    field(
-      'Seed',
-      h('div', { class: 'dk-seedrow' }, seedInput, copy, roll),
-      h('p', { class: 'dk-field__hint' }, 'Seed in use: ', seedShown, '. Text works too.'),
+    h(
+      'details',
+      { class: 'dk-more' },
+      h('summary', null, 'More options'),
+      field(
+        'Map seed',
+        h('div', { class: 'dk-seedrow' }, seedInput, copy, roll),
+        h('p', { class: 'dk-field__hint' }, 'The same seed gives the same map. In use: ', seedShown, '. Text works too.'),
+      ),
+      h('div', { class: 'dk-toggles' }, fog.el, neutrals.el, rich.el),
     ),
-    h('div', { class: 'dk-toggles' }, fog.el, neutrals.el, rich.el),
   );
 
   const left = h(
@@ -269,7 +276,7 @@ export function createSkirmishScreen(ctx: ScreenContext): ScreenInstance {
   const right = h('div', { class: 'dk-skirmish__right' }, matchPanel);
 
   const { el } = screenFrame(
-    { title: 'Skirmish', subtitle: 'Pick the realms, then the map.', ctx, class: 'dk-skirmish' },
+    { title: 'Custom battle', subtitle: 'Pick your realm, your enemies and the rules.', ctx, class: 'dk-skirmish' },
     h('div', { class: 'dk-skirmish__grid' }, left, right),
   );
   paintSeed();

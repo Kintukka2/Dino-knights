@@ -3,6 +3,7 @@ import index from '../data/assetIndex.json';
 import { BASE_TIERS, PLANT_TICKS, REALMS, UNITS, type Realm } from '../data/defs';
 import type { SimEvent } from '../sim/events';
 import { toTiles } from '../sim/core';
+import { settings } from '../ui/kit/settings';
 import { Atmosphere } from './atmosphere';
 import { emptyArt, loadArt, type LoadedArt } from './art';
 import { Camera } from './camera';
@@ -99,6 +100,7 @@ export class GameRenderer {
   private nodes = new NodeLayer(this.entityLayer);
   private atmosphere = new Atmosphere();
   private fog = new FogLayer();
+  private pointer = new Graphics(); // guide arrow, drawn over everything in the world
   private overlay = new Graphics(); // screen-space (box select)
   private views = new Map<number, View>();
   private textures = new Map<string, Texture>();
@@ -132,8 +134,9 @@ export class GameRenderer {
     this.shadowTex = shadowTexture();
     this.world.addChild(
       this.terrain.container, this.groundDecor, this.fx.ground, this.zoneLayer, this.harvest.container, this.shadowLayer,
-      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container,
+      this.entityLayer, this.fx.air, this.atmosphere.clouds, this.fog.container, this.pointer,
     );
+    this.drawPointer();
     this.app.stage.addChild(this.world, this.atmosphere.screen, this.overlay);
     this.fx.onShake = (a) => this.camera.addTrauma(a);
     this.fx.addListener((e) => this.onSimEvent(e));
@@ -282,6 +285,7 @@ export class GameRenderer {
     this.fx.update(dtMs);
     this.atmosphere.update(timeMs, dtMs, this.app.screen.width, this.app.screen.height, this.quality.particles);
     this.fog.update(dtMs, vis, vis !== null);
+    this.syncPointer(rg, timeMs);
     this.lunges.clear();
     this.flashes.clear();
 
@@ -390,6 +394,8 @@ export class GameRenderer {
       // tint: dark desaturated while planting, warm pulse while upgrading
       let tintTarget = 0xffffff;
       if (e.state === 'planting' || e.state === 'unplanting') tintTarget = 0x8e8576;
+      else if ((e.frozenUntil ?? 0) > w.tick) tintTarget = 0x86b4d8;
+      else if ((e.ralliedUntil ?? 0) > w.tick) tintTarget = lerpColor(0xffffff, 0xffc860, 0.45 + 0.2 * Math.sin(t * 8));
       else if (e.upgrading) tintTarget = lerpColor(0xffffff, 0xffd890, 0.5 + 0.5 * Math.sin(t * 5));
       v.tint = lerpColor(v.tint, tintTarget, Math.min(1, dt * 6));
       mesh.tint = v.tint;
@@ -399,7 +405,7 @@ export class GameRenderer {
       if (e.cloaked) alpha = 0.3 + 0.1 * Math.sin(t * 7 + e.id) + 0.05 * Math.sin(t * 19 + e.id * 2);
       mesh.alpha = alpha;
       v.puppet.flash.visible = v.flash > 0.01;
-      v.puppet.flash.alpha = v.flash * 0.85 * alpha;
+      v.puppet.flash.alpha = v.flash * (v.structure ? 0.3 : 0.7) * alpha;
 
       // contact shadow (the ground does not follow flyers)
       const sw = drawPx * (def.isCarrier ? 0.9 : 0.66);
@@ -411,8 +417,9 @@ export class GameRenderer {
       // ---- ring, health bar, base zone: redrawn only when their inputs change
       const selected = mine && rg.selected.has(e.id);
       const realmColor = w.players[e.owner]?.color ?? REALMS[realm].color;
-      this.drawRing(v, selected, realmColor, drawPx, def.isCarrier === true, realmColor !== REALMS[realm].color);
-      this.drawHp(v, e, selected, drawPx, H);
+      this.drawRing(v, selected, realmColor, drawPx, def.isCarrier === true, realmColor !== REALMS[realm].color, def.isChampion === true);
+      const badge = def.isChampion ? (w.players[e.owner]?.champion?.level ?? 1) : 0;
+      this.drawHp(v, e, selected, drawPx, H, badge);
       if (v.zone) this.drawZone(v, e, selected, realmColor, x, y, mine);
     }
     for (const [id, v] of this.views) {
@@ -421,7 +428,7 @@ export class GameRenderer {
     }
   }
 
-  private drawRing(v: View, selected: boolean, color: number, drawPx: number, carrier: boolean, borrowed: boolean): void {
+  private drawRing(v: View, selected: boolean, color: number, drawPx: number, carrier: boolean, borrowed: boolean, champion: boolean): void {
     const key = `${selected ? 1 : 0}|${color}|${Math.round(drawPx)}`;
     if (key === v.ringKey) return;
     v.ringKey = key;
@@ -429,6 +436,11 @@ export class GameRenderer {
     g.clear();
     const rx = drawPx * (carrier ? 0.34 : 0.3);
     const ry = rx * 0.44;
+    if (champion) {
+      // The champion is always easy to find: a brass band outside the banner colour.
+      g.ellipse(0, 0, rx * 1.18, ry * 1.18).fill({ color: 0xffc860, alpha: 0.14 });
+      g.ellipse(0, 0, rx * 1.18, ry * 1.18).stroke({ width: 3, color: 0xe6bb6a, alpha: 0.95 });
+    }
     if (selected) {
       g.ellipse(0, 0, rx, ry).fill({ color, alpha: 0.16 });
       g.ellipse(0, 0, rx, ry).stroke({ width: 3, color: 0xf6ecd0, alpha: 0.95 });
@@ -442,14 +454,21 @@ export class GameRenderer {
     }
   }
 
-  private drawHp(v: View, e: REntity, selected: boolean, drawPx: number, H: number): void {
-    const show = selected || e.hp < e.maxHp;
+  private drawHp(v: View, e: REntity, selected: boolean, drawPx: number, H: number, level: number): void {
+    const rank = e.rank ?? 0;
+    const show = selected || e.hp < e.maxHp || level > 0;
     const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));
-    const key = show ? `${Math.round(frac * 60)}|${Math.round(drawPx)}` : '';
+    const key = show || rank > 0 ? `${show ? 1 : 0}|${Math.round(frac * 60)}|${Math.round(drawPx)}|${rank}|${level}` : '';
     if (key === v.hpKey) return;
     v.hpKey = key;
     const g = v.hp;
     g.clear();
+    if (rank > 0) this.drawChevrons(g, rank, -H * 0.97 - 6);
+    // One pip per champion level.
+    for (let i = 0; i < level; i++) {
+      const px = (i - (level - 1) / 2) * 11;
+      g.poly([px, -H * 0.97 - 13, px + 5, -H * 0.97 - 8, px, -H * 0.97 - 3, px - 5, -H * 0.97 - 8]).fill(0xffc860).stroke({ width: 1.5, color: 0x120d06 });
+    }
     if (!show) return;
     const bw = Math.max(40, drawPx * 0.42);
     const bh = 7;
@@ -470,6 +489,46 @@ export class GameRenderer {
     }
     const segs = e.maxHp > 1500 ? 8 : e.maxHp > 400 ? 4 : 2;
     for (let i = 1; i < segs; i++) g.rect(x + (bw * i) / segs - 0.5, y, 1, bh).fill({ color: 0x120d06, alpha: 0.55 });
+  }
+
+  /** Veteran marks: one stacked chevron per rank. */
+  private drawChevrons(g: Graphics, rank: number, y: number): void {
+    for (const [width, color] of [[6, 0x120d06], [3, 0xffc860]] as const) {
+      for (let i = 0; i < rank; i++) {
+        const cy = y - i * 6;
+        g.moveTo(-8, cy).lineTo(0, cy - 6).lineTo(8, cy).stroke({ width, color });
+      }
+    }
+  }
+
+  private drawPointer(): void {
+    const g = this.pointer;
+    g.visible = false;
+    g.poly([-13, -58, 13, -58, 13, -30, 27, -30, 0, 0, -27, -30, -13, -30]).fill(0xffc860).stroke({ width: 4, color: 0x120d06 });
+  }
+
+  /** The guide's arrow bobs over the thing the current step is about. */
+  private syncPointer(rg: RGame, timeMs: number): void {
+    const p = rg.guide?.point ?? null;
+    this.pointer.visible = p !== null;
+    if (!p) return;
+    const bob = settings.get().reducedMotion ? 0 : Math.sin(timeMs / 180) * 8;
+    // Off screen, the arrow waits near the edge and turns toward its target. The margins keep it clear of the HUD.
+    const r = this.camera.visibleTileRect();
+    const w = r.x1 - r.x0;
+    const h = r.y1 - r.y0;
+    const x = Math.max(r.x0 + w * 0.08, Math.min(r.x1 - w * 0.08, p.x));
+    const y = Math.max(r.y0 + h * 0.2, Math.min(r.y1 - h * 0.34, p.y));
+    const away = p.x < r.x0 || p.x > r.x1 || p.y < r.y0 || p.y > r.y1;
+    if (away) {
+      const a = Math.atan2(p.y - y, p.x - x);
+      this.pointer.rotation = a - Math.PI / 2;
+      this.pointer.position.set(x * TILE + Math.cos(a) * bob, y * TILE + Math.sin(a) * bob);
+    } else {
+      this.pointer.rotation = 0;
+      this.pointer.position.set(p.x * TILE, p.y * TILE - 70 + bob);
+    }
+    this.pointer.scale.set(Math.min(2, 0.9 / this.camera.zoom));
   }
 
   private drawZone(v: View, e: REntity, selected: boolean, color: number, x: number, y: number, mine: boolean): void {

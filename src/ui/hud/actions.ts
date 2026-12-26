@@ -1,4 +1,6 @@
 // Command-card and hotkey actions. One implementation so buttons and keys behave the same.
+import type { PowerId } from '../../data/champions';
+import { powerBlocked } from '../../sim/champion';
 import { UNITS } from '../../data/defs';
 import { inputCopy } from '../kit/touch';
 import type { Game } from '../../game';
@@ -43,6 +45,22 @@ export function doTrain(game: Game, bases: readonly Entity[], defId: string, shi
     n = Math.max(1, Math.min(5, QUEUE_LIMIT - base.queue.length, byFeed, byIron, byPop));
   }
   for (let i = 0; i < n; i++) game.issue({ type: 'train', player: game.localPlayer, baseId: base.id, defId });
+  return { enabled: true };
+}
+
+/** Every unit that can fight or act; bases and base carriers stay where they are. */
+export function selectArmy(game: Game): number {
+  const army = [...game.world.entities.values()].filter((e) => e.owner === game.localPlayer && !UNITS[e.defId]?.isCarrier);
+  if (army.length === 0) return 0;
+  game.selected.clear();
+  for (const e of army) game.selected.add(e.id);
+  return army.length;
+}
+
+export function castPower(game: Game, power: PowerId): Availability {
+  const reason = powerBlocked(game.world, game.localPlayer, power);
+  if (reason) return { enabled: false, reason };
+  game.issue({ type: 'power', player: game.localPlayer, power });
   return { enabled: true };
 }
 

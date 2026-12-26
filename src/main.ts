@@ -6,6 +6,8 @@ import { MAP_DIMENSIONS, MAX_OPPONENTS, sideRealms, type AppHooks, type GameConf
 import { showBriefing } from './app/briefing';
 import { MusicDirector } from './app/director';
 import { audio } from './audio';
+import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, saveProgress } from './app/progress';
+import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
 import { MISSIONS, missionById } from './campaign/missions';
 import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
@@ -24,7 +26,6 @@ import { createHotkeys, mountHud, type Hud, type HudServices } from './ui/hud';
 
 const BASE = import.meta.env.BASE_URL;
 const REALM_IDS: Realm[] = ['crown', 'horde', 'marsh'];
-const CAMPAIGN_KEY = 'dino-knights.campaign.v1';
 
 interface AssetIndex {
   units: Record<string, Record<string, string>>;
@@ -33,24 +34,6 @@ interface AssetIndex {
 }
 const assets = assetIndexJson as AssetIndex;
 const art = artIndexJson as unknown as Record<string, Record<string, string>>;
-
-// ---- campaign progress -------------------------------------------------------------------
-
-function loadProgress(): string[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CAMPAIGN_KEY) ?? '{}') as { completed?: unknown };
-    return Array.isArray(raw.completed) ? raw.completed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-function saveProgress(done: string[]): void {
-  try {
-    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ completed: done }));
-  } catch {
-    /* storage may be unavailable in a sandboxed frame; progress then lasts for the session */
-  }
-}
 
 // ---- session -----------------------------------------------------------------------------
 
@@ -70,8 +53,10 @@ interface Session {
 }
 
 let session: Session | null = null;
+/** the pause menu is up */
+let menuOpen = false;
 let shell: Shell;
-let completed = loadProgress();
+let progress = loadProgress();
 let lastFinished: { config: GameConfig; mission: Mission | undefined; log: LoggedCommand[] } | null = null;
 
 const gameRoot = (): HTMLElement => document.getElementById('game-root') as HTMLElement;
@@ -110,16 +95,21 @@ const services: ShellServices = {
     return null;
   },
   missions: [],
+  progress: { next: null, bestWave: 0, won: 0, quickDifficulty: 'recruit' },
 };
 
 function refreshMissions(): void {
   services.missions.length = 0;
-  MISSIONS.forEach((m, i) => {
+  services.progress = { next: nextMission(progress), bestWave: progress.bestWave, won: progress.won, quickDifficulty: quickDifficulty(progress) };
+  MISSIONS.forEach((m) => {
     services.missions.push({
       id: m.id, title: m.title, realm: m.realm, blurb: m.blurb,
-      objectives: m.objectives.filter((o) => !o.hidden).map((o) => o.text),
-      locked: i > 0 && !completed.includes((MISSIONS[i - 1] as Mission).id),
-      completed: completed.includes(m.id),
+      objectives: m.objectives.filter((o) => !o.hidden).map((o) => (o.optional ? `Bonus: ${o.text}` : o.text)),
+      locked: !isUnlocked(progress, m.id),
+      completed: progress.completed.includes(m.id),
+      stars: progress.stars[m.id] ?? 0,
+      par: m.par,
+      art: services.artFor(m.art),
     });
   });
 }
@@ -130,6 +120,7 @@ function stopGame(): void {
   const s = session;
   if (!s) return;
   session = null;
+  menuOpen = false;
   s.view.app.ticker.remove(s.ticker as never);
   s.unsubs.forEach((u) => u());
   s.input.dispose();
@@ -168,6 +159,7 @@ async function startGame(opts: StartOptions): Promise<void> {
     mission: opts.mission,
     aiFactory: createAi,
     replay: opts.replay,
+    steps: settings.get().showTips ? (opts.config?.mode === 'survival' || opts.fromConfig?.mode === 'survival' ? SIEGE_STEPS : SKIRMISH_STEPS) : [],
   });
   const sides = sideRealms(game.config);
   const realms: Realm[] = [...new Set(game.config.neutrals ? [...sides, warbandRealm(sides)] : sides)];
@@ -208,7 +200,8 @@ async function startGame(opts: StartOptions): Promise<void> {
   const hud = mountHud(hudRoot(), game, hudServices);
   const hotkeys = createHotkeys(game, { centerOnTile: centre });
   const director = new MusicDirector(game, audio);
-  const paused = (): boolean => game.paused;
+  // A tactical pause (B or the pause button) still takes orders; an open menu does not.
+  const blocked = (): boolean => menuOpen || hud.busy();
   const input = attachInput(game, view, {
     hotkeys: {
       onKeyDown: (ev) => {
@@ -225,7 +218,7 @@ async function startGame(opts: StartOptions): Promise<void> {
     onCursor: (c) => {
       view.app.canvas.style.cursor = c;
     },
-    blocked: paused,
+    blocked,
   });
 
   const unsubs: (() => void)[] = [];
@@ -264,8 +257,11 @@ async function startGame(opts: StartOptions): Promise<void> {
 
 function pause(): void {
   const s = session;
-  if (!s || s.game.world.over || s.game.paused) return;
+  if (!s || s.game.world.over) return;
+  // A choice on screen already holds the clock; the pause menu would only cover it.
+  if (s.hud.busy()) return;
   s.game.paused = true;
+  menuOpen = true;
   shell.showPause();
   audio.ui('open');
 }
@@ -278,17 +274,21 @@ function onGameOver(game: Game, summary: GameSummary): void {
   audio.ui(won ? 'victory' : 'defeat');
   lastFinished = { config: game.config, mission: s.mission, log: game.isReplay ? s.log : [...game.log] };
   const mission = s.mission;
-  if (won && mission && !game.isReplay && !completed.includes(mission.id)) {
-    completed = [...completed, mission.id];
-    saveProgress(completed);
+  const oldBest = progress.bestWave;
+  if (!game.isReplay) {
+    progress = recordGame(progress, summary);
+    saveProgress(progress);
     refreshMissions();
   }
+  const i = mission ? MISSIONS.indexOf(mission) : -1;
+  const next = won && i >= 0 ? MISSIONS[i + 1]?.id : undefined;
+  const extra = { nextMission: next, record: !game.isReplay && (summary.waves ?? 0) > oldBest && game.config.mode === 'survival', isReplay: game.isReplay };
   window.setTimeout(() => {
     if (session !== s) return;
     if (won && mission && !game.isReplay) {
-      showBriefing({ mission, art: services.artFor(`mission${MISSIONS.indexOf(mission) + 1}`), mode: 'outro', onContinue: () => shell.showGameOver(summary) });
+      showBriefing({ mission, art: services.artFor(mission.art), mode: 'outro', onContinue: () => shell.showGameOver(summary, extra) });
     } else {
-      shell.showGameOver(summary);
+      shell.showGameOver(summary, extra);
     }
   }, 1800);
 }
@@ -302,16 +302,24 @@ const hooks: AppHooks = {
     if (!mission) return;
     showBriefing({
       mission,
-      art: services.artFor(`mission${MISSIONS.indexOf(mission) + 1}`),
+      art: services.artFor(mission.art),
       mode: 'intro',
       onContinue: () => void startGame({ mission }),
       onCancel: () => shell.show('campaign'),
+    });
+  },
+  startLastStand: (realm) => {
+    const foes = REALM_IDS.filter((r) => r !== realm);
+    const seed = 1 + Math.floor(Math.random() * 999999);
+    void startGame({
+      config: { mode: 'survival', seed, playerRealm: realm, enemyRealm: foes[seed % foes.length] as Realm, extraEnemies: [], mapSize: 'small', fog: false, neutrals: false, difficulty: 'warlord', startingResources: 'standard' },
     });
   },
   resume: () => {
     const s = session;
     if (!s) return;
     shell.hidePause();
+    menuOpen = false;
     s.game.paused = false;
     audio.ui('close');
   },
@@ -319,7 +327,9 @@ const hooks: AppHooks = {
     const s = session ?? null;
     const last = s ? { config: s.config, mission: s.mission } : lastFinished;
     if (!last) return;
-    void startGame({ fromConfig: last.config, mission: last.mission });
+    // A fresh Last Stand gets a fresh map; everything else restarts exactly as it was.
+    if (last.config.mode === 'survival') hooks.startLastStand(last.config.playerRealm);
+    else void startGame({ fromConfig: last.config, mission: last.mission });
   },
   quitToMenu: () => {
     stopGame();
@@ -349,7 +359,7 @@ function parseQuick(): Partial<GameConfig> | null {
   const sizes = Object.keys(MAP_DIMENSIONS);
   const diff = q.get('difficulty');
   return {
-    mode: 'skirmish',
+    mode: q.has('survival') ? 'survival' : 'skirmish',
     seed: Number(q.get('seed')) || DEFAULT_CONFIG.seed,
     playerRealm: player,
     enemyRealm: foes[0] as Realm,

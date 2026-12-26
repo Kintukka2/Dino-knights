@@ -4,6 +4,7 @@ import { h, mmss } from '../kit/h';
 import type { Component, HudCtx } from './component';
 import { setAttr, setText, toggle } from './dom';
 import { hudIcon, iconSpan } from './icons';
+import { incomeOf } from '../../sim/world';
 import { HUD_SPEEDS, popOf, popTone } from './logic';
 
 /** A number that eases toward its target so spending and income read as motion, not jumps. */
@@ -40,6 +41,12 @@ function res(kind: string, ic: Parameters<typeof iconSpan>[0], label: string): {
   return { el, v };
 }
 
+const rate = (el: HTMLElement): HTMLElement => {
+  const r = h('span', { class: 'hud-res__rate', 'aria-hidden': 'true' });
+  el.append(r);
+  return r;
+};
+
 export function createTopbar({ game, services, sfx }: HudCtx): { top: Component; ctl: Component } {
   const w = () => game.world;
   const me = game.localPlayer;
@@ -47,6 +54,9 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
   const iron = res('iron', 'iron', 'Iron');
   const pop = res('pop', 'people', 'Population');
   const clock = res('clock', 'hourglass', 'Game clock');
+  const feedR = rate(feed.el);
+  const ironR = rate(iron.el);
+  let lastRate = -1;
   const popV = pop.v;
   clock.v.textContent = '0:00';
 
@@ -54,8 +64,8 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
   const feedT = new Ticker(feed.v, p0?.feed ?? 0);
   const ironT = new Ticker(iron.v, p0?.iron ?? 0);
 
-  attachTooltip(feed.el, { title: 'Feed', body: 'Pays for every unit. Planted bases harvest the nodes around them.' });
-  attachTooltip(iron.el, { title: 'Iron', body: 'Pays for heavier units and base upgrades.' });
+  attachTooltip(feed.el, { title: 'Feed', body: 'Pays for every unit. Planted bases gather it from the meat racks around them. The small number is what arrives each second.' });
+  attachTooltip(iron.el, { title: 'Iron', body: 'Pays for heavier units and base upgrades. Planted bases dig it out of the grey rock around them.' });
   attachTooltip(pop.el, () => {
     const { used, cap } = popOf(w(), me);
     return { title: 'Population', body: 'Living units plus everything queued. Upgrade a base or plant another to raise the cap.', stats: [{ label: 'Used', value: `${used} / ${cap}`, tone: used >= cap ? 'danger' : undefined }] };
@@ -76,6 +86,13 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
       if (!p) return;
       feedT.set(p.feed, now);
       ironT.set(p.iron, now);
+      const sec = Math.floor(w().tick / 20);
+      if (sec !== lastRate) {
+        lastRate = sec;
+        const inc = incomeOf(w(), me);
+        setText(feedR, inc.feed ? `+${inc.feed}` : '');
+        setText(ironR, inc.iron ? `+${inc.iron}` : '');
+      }
       const { used, cap } = popOf(w(), me);
       const txt = `${used}/${cap}`;
       if (txt !== lastPop) {
@@ -100,7 +117,7 @@ export function createTopbar({ game, services, sfx }: HudCtx): { top: Component;
     sfx(game.paused ? 'close' : 'open');
   });
   pauseBtn.addEventListener('mouseenter', () => sfx('hover'));
-  attachTooltip(pauseBtn, () => ({ title: game.paused ? 'Resume' : 'Pause', body: game.paused ? 'Carry on with the war.' : 'Stop the clock. Orders still queue.' }));
+  attachTooltip(pauseBtn, () => ({ title: game.paused ? 'Resume' : 'Pause', body: game.paused ? 'Carry on with the war.' : 'Stop the clock. You can still look around and give orders.', hotkey: 'B' }));
 
   const speedBtns = HUD_SPEEDS.map((s) => {
     const b = h('button', { type: 'button', class: 'hud-ibtn num', 'aria-label': `Speed ${s}x`, 'aria-pressed': 'false' }, `${s}x`);

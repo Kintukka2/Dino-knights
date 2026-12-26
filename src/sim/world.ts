@@ -1,6 +1,10 @@
 import { MAX_POP, REALMS, START_RESOURCES, UNITS, type Realm } from '../data/defs';
+import { DECREE_IDS } from '../data/decrees';
 import type { PlayerStats } from '../app/config';
 import { Hasher, Rng, TICK_RATE } from './core';
+import { stepChampions, stepRecovery } from './champion';
+import { stepDecrees } from './decrees';
+import { siegeBeaten, stepSiege } from './siege';
 import { stepCapture } from './capture';
 import { stepCombat, stepPending, killEntity } from './combat';
 import { applyCommand } from './commands';
@@ -17,12 +21,14 @@ import { MT } from './core';
 export type { Command, CommandResult, Entity, EntityState, Order, Player, World } from './types';
 export { applyCommand } from './commands';
 export { createEntity, spawn, carriersOf } from './entities';
-export { canAfford, canTrain, trainCost, trainTicks, popUsed, popCapOf } from './production';
+export { canAfford, canTrain, trainCost, trainTicks, popUsed, popCapOf, incomeOf } from './production';
 export { isEntityVisibleTo } from './vision';
 
 export const emptyStats = (): PlayerStats => ({
   unitsTrained: 0, unitsLost: 0, unitsKilled: 0, structuresDestroyed: 0, basesCaptured: 0, feedGathered: 0, ironGathered: 0, peakPopulation: 0,
 });
+
+const freshProgress = (): Pick<Player, 'champion' | 'decrees' | 'offer' | 'decreeTier'> => ({ champion: null, decrees: [], offer: null, decreeTier: 1 });
 
 export interface WorldOptions {
   seed: number;
@@ -56,17 +62,17 @@ export function createWorld(opts: WorldOptions): World {
   const colors = bannerColors(opts.realms);
   const res = START_RESOURCES[opts.resources ?? 'standard'];
   const players: Player[] = opts.realms.map((realm, id) => ({
-    id, realm, color: colors[id] as number, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1,
+    id, realm, color: colors[id] as number, feed: res.feed, iron: res.iron, pop: 0, popCap: 0, eliminated: false, resigned: false, isNeutral: false, stats: emptyStats(), incomeMult: 1, ...freshProgress(),
   }));
   let neutral = -1;
   if (opts.neutralRealm) {
     neutral = players.length;
-    players.push({ id: neutral, realm: opts.neutralRealm, color: opts.realms.includes(opts.neutralRealm) ? WARBAND_COLOR : REALMS[opts.neutralRealm].color, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1 });
+    players.push({ id: neutral, realm: opts.neutralRealm, color: opts.realms.includes(opts.neutralRealm) ? WARBAND_COLOR : REALMS[opts.neutralRealm].color, feed: 0, iron: 0, pop: 0, popCap: 999, eliminated: false, resigned: false, isNeutral: true, stats: emptyStats(), incomeMult: 1, ...freshProgress() });
   }
   const world: World = {
     seed: opts.seed, tick: 0, rng: new Rng(opts.seed ^ 0x9e3779b9), map, players, entities: new Map(), nextId: 1,
     vis: players.map((p) => new Uint8Array(map.width * map.height).fill(p.isNeutral ? 2 : 0)),
-    events: [], fog: opts.fog ?? true, pending: [], neutral, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
+    events: [], fog: opts.fog ?? true, pending: [], neutral, siege: null, over: false, winner: -1, overReason: 'elimination', alertAt: new Map(),
   };
   if (neutral >= 0) spawnCamps(world, neutral);
   return world;
@@ -83,11 +89,12 @@ function eliminate(world: World, p: Player): void {
 
 function checkElimination(world: World): void {
   for (const p of world.players) {
-    if (p.isNeutral) continue;
+    if (p.isNeutral || p.id === world.siege?.player) continue;
     const resigned = p.eliminated && [...world.entities.values()].some((e) => e.owner === p.id);
     if (resigned) eliminate(world, p);
     else if (!p.eliminated && carriersOf(world, p.id).length === 0) eliminate(world, p);
   }
+  if (siegeBeaten(world) && world.siege) (world.players[world.siege.player] as Player).eliminated = true;
   const alive = world.players.filter((p) => !p.isNeutral && !p.eliminated);
   if (!world.over && alive.length <= 1) {
     world.over = true;
@@ -132,7 +139,13 @@ export function step(world: World, commands: Command[] = []): CommandResult[] {
   }
   stepPending(world);
   applySeparation(world, buildGrid(world));
-  if (world.tick % TICK_RATE === 0) stepEconomy(world);
+  stepChampions(world);
+  if (world.siege) stepSiege(world);
+  if (world.tick % TICK_RATE === 0) {
+    stepEconomy(world);
+    stepRecovery(world);
+    stepDecrees(world);
+  }
   if (world.tick % 4 === 0) updateVision(world);
   refreshPopulation(world);
   checkElimination(world);
@@ -152,6 +165,20 @@ export function hashWorld(world: World): number {
     h.add(p.iron);
     h.add(p.pop);
     h.add(p.eliminated ? 1 : 0);
+    h.add(p.decreeTier);
+    for (const d of [...p.decrees, ...(p.offer ?? [])]) h.add(DECREE_IDS.indexOf(d));
+    h.add(p.offer?.length ?? 0);
+    if (p.champion) {
+      h.add(p.champion.id);
+      h.add(p.champion.xp);
+      h.add(p.champion.respawn);
+      for (const c of p.champion.cooldowns) h.add(c);
+    }
+  }
+  if (world.siege) {
+    h.add(world.siege.wave);
+    h.add(world.siege.cleared);
+    h.add(world.siege.timer);
   }
   for (const n of world.map.nodes) h.add(n.amount);
   for (const q of world.pending) {
@@ -177,6 +204,9 @@ export function hashWorld(world: World): number {
     h.add(e.path.length);
     h.add(states.indexOf(e.state));
     h.add(orders.indexOf(e.order.type));
+    h.add(e.kills);
+    h.add(e.frozenUntil);
+    h.add(e.ralliedUntil);
     h.add(e.queue.length);
     for (const q of e.queue) h.add(q.remaining);
   }

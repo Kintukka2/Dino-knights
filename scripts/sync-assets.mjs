@@ -40,6 +40,12 @@ for (const realm of REALMS) {
   if (t1) ((index.units.siege_corps ??= {})[realm] = t1);
 }
 
+// Champions reuse the tyrant's painted portraits, and have their own unit art from the earlier rounds.
+const CHAMPION_ART = { crown: 'tyrant_rider_crown_gritB.png', horde: 'tyrant_rider_horde_gritA.png', marsh: 'tyrant_rider_marsh.png' };
+for (const realm of REALMS) {
+  if (existsSync(join(spritesSrc, CHAMPION_ART[realm]))) ((index.units.champion ??= {})[realm] = CHAMPION_ART[realm]);
+}
+
 // Portraits
 const bestPortrait = {};
 for (const file of list(portraitsSrc)) {
@@ -54,6 +60,8 @@ for (const [key, { file }] of Object.entries(bestPortrait)) {
   const [unit, realm] = key.split('/');
   ((index.portraits[unit] ??= {})[realm] = file);
 }
+
+if (index.portraits.tyrant_rider) index.portraits.champion = { ...index.portraits.tyrant_rider };
 
 // Copy to public/
 rmSync(join(publicDir, 'sprites'), { recursive: true, force: true });

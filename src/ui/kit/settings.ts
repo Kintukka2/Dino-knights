@@ -12,6 +12,8 @@ export interface Settings {
   volumes: Volumes;
   edgeScroll: boolean;
   showFps: boolean;
+  /** step-by-step advice in skirmishes and Last Stand */
+  showTips: boolean;
   reducedMotion: boolean;
   /** simulation speed multiplier a new game starts at */
   defaultSpeed: number;
@@ -22,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volumes: { master: 0.8, sfx: 0.8, music: 0.6, ambient: 0.6 },
   edgeScroll: true,
   showFps: false,
+  showTips: true,
   reducedMotion: false,
   defaultSpeed: 1,
 };
@@ -53,6 +56,7 @@ function sanitize(raw: unknown): Settings {
       ambient: clamp(v.ambient, 0, 1, d.volumes.ambient),
     },
     edgeScroll: bool(r.edgeScroll, d.edgeScroll),
+    showTips: bool(r.showTips, d.showTips),
     showFps: bool(r.showFps, d.showFps),
     reducedMotion: bool(r.reducedMotion, d.reducedMotion),
     defaultSpeed: clamp(r.defaultSpeed, 0.5, 4, d.defaultSpeed),

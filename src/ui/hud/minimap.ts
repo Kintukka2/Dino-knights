@@ -215,6 +215,16 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     }
 
     // alert pings
+    // where the guide is pointing
+    const gp = game.guide?.point;
+    if (gp) {
+      const c = toPx(gp.x, gp.y);
+      g.strokeStyle = p.brass;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(c.x, c.y, 8 + 3 * Math.sin(now / 200), 0, Math.PI * 2);
+      g.stroke();
+    }
     for (let i = pings.length - 1; i >= 0; i--) {
       const pg = pings[i] as Ping;
       const age = now - pg.at;
@@ -255,7 +265,11 @@ export function createMinimap({ game, services, sfx }: HudCtx): Component {
     }
     const ids = sel.filter((e) => !isBase(e)).map((e) => e.id);
     if (ids.length === 0) return false;
-    game.issue({ type: mode === 'attackMove' ? 'attackMove' : 'move', player: game.localPlayer, ids, x, y });
+    // Same rule as a click on the ground: fighters fight on the way, agents stay out of sight.
+    const quiet = sel.filter((e) => !isBase(e) && (e.defId === 'shade_agent' || isCarrierDef(e.defId))).map((e) => e.id);
+    const bold = ids.filter((id) => !quiet.includes(id));
+    if (bold.length > 0) game.issue({ type: 'attackMove', player: game.localPlayer, ids: bold, x, y });
+    if (quiet.length > 0) game.issue({ type: 'move', player: game.localPlayer, ids: quiet, x, y });
     if (mode === 'attackMove') game.setCommandMode('none');
     return true;
   };

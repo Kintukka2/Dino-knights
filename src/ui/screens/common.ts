@@ -43,6 +43,11 @@ export function realmMark(services: ShellServices, realm: Realm, cls = ''): HTML
   return src ? h('img', { class: `dk-crest ${cls}`, src, alt: '', draggable: 'false' }) : iconEl(realmIcon(realm), cls);
 }
 
+/** Three stars, the first `n` of them lit. */
+export function starRow(n: number, cls = ''): HTMLElement {
+  return h('span', { class: `dk-stars ${cls}`, role: 'img', 'aria-label': `${n} of 3 stars` }, ...[1, 2, 3].map((i) => h('span', { class: i <= n ? 'is-lit' : '' }, '\u2605')));
+}
+
 /** Small uppercase label above a control. */
 export function field(label: string, control: Child, hint?: Child): HTMLElement {
   return h('div', { class: 'dk-field' }, h('span', { class: 'dk-field__label' }, label), control, hint && h('p', { class: 'dk-field__hint' }, hint));

@@ -16,12 +16,12 @@ const log = (...a) => console.log(...a);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.dk-shell'); await page.waitForTimeout(1000);
 
-  await step('campaign screen lists three missions, only the first unlocked', async () => {
+  await step('campaign screen lists five missions, only the first unlocked', async () => {
     await page.getByRole('button', { name: /^campaign/i }).first().click();
     await page.waitForTimeout(800);
     await shot('20-campaign');
-    const n = await page.evaluate(() => window.__dkHooks && 3);
-    if (!n) throw new Error('hooks missing');
+    const n = await page.evaluate(() => [document.querySelectorAll('.dk-mission').length, document.querySelectorAll('.dk-mission.is-locked').length]);
+    if (n.join() !== '5,4') throw new Error('missions, locked: ' + n);
   });
   await step('mission 1 briefing opens', async () => {
     await page.evaluate(() => window.__dkHooks.startMission('first-roots'));
@@ -50,6 +50,11 @@ const log = (...a) => console.log(...a);
     const saved = await page.evaluate(() => localStorage.getItem('dino-knights.campaign.v1'));
     log('     ', saved);
     if (!saved || !saved.includes('first-roots')) throw new Error('progress not saved');
+  });
+  await step('Next mission opens the second briefing', async () => {
+    await page.getByRole('button', { name: /next mission/i }).click();
+    await page.waitForSelector('.dk-brief', { timeout: 10000 });
+    if (!/hold the line/i.test(await page.locator('.dk-modal').innerText())) throw new Error('wrong briefing');
   });
   log('\nconsole/page problems:', problems.length ? '\n' + problems.join('\n') : 'none');
   await browser.close();

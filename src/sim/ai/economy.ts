@@ -370,7 +370,7 @@ export function unitWeights(m: Mind, world: World, tier: number): Map<string, nu
     seenValue += n * unitValue(id);
     if (UNITS[id]?.layer === 'air') airValue += n * unitValue(id);
   }
-  const cands = Object.values(UNITS).filter((d) => !d.isCarrier && d.minTier <= tier && d.attack !== null);
+  const cands = Object.values(UNITS).filter((d) => !d.isCarrier && !d.isChampion && d.minTier <= tier && d.attack !== null);
   const out = new Map<string, number>();
   const raw = new Map<string, number>();
   let mean = 0;

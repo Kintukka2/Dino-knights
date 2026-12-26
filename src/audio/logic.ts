@@ -106,6 +106,15 @@ export const EVENT_RULES: Record<SimEventType, EventRule> = {
   bounty: { handler: 'coin', scope: 'local', spacing: 0.3 },
   alert: { handler: 'alert', scope: 'global', spacing: 1.2 },
   command: { handler: 'command', scope: 'local', spacing: 0.06 },
+  power: { handler: 'power', scope: 'positional', spacing: 0.1 },
+  levelUp: { handler: 'levelUp', scope: 'local', spacing: 0.5 },
+  rankUp: { handler: 'rankUp', scope: 'local', spacing: 0.8 },
+  championDown: { handler: 'championDown', scope: 'local', spacing: 1 },
+  championBack: { handler: 'championBack', scope: 'local', spacing: 1 },
+  decreeOffer: { handler: 'none', scope: 'none', spacing: 0 }, // the choice dialog makes its own sound
+  decree: { handler: 'decree', scope: 'local', spacing: 0.5 },
+  wave: { handler: 'wave', scope: 'global', spacing: 1 },
+  waveCleared: { handler: 'waveCleared', scope: 'global', spacing: 1 },
   eliminated: { handler: 'eliminated', scope: 'global', spacing: 2 },
   gameOver: { handler: 'none', scope: 'none', spacing: 0 }, // integrator calls audio.ui('victory'|'defeat') + setMusic
 };
@@ -120,7 +129,7 @@ export const ALERT_SPACING: Record<string, number> = {
 export type VoiceFamily = 'trex' | 'raptor' | 'velo' | 'trike' | 'allo' | 'ptero' | 'plesio' | 'anky' | 'spino' | 'brachio';
 export const VOICE_FAMILY: Record<string, VoiceFamily> = {
   flanker: 'raptor', royal_guard: 'allo', tyrant_rider: 'trex', shade_agent: 'velo', marsh_ranger: 'plesio',
-  powderback: 'anky', siege_corps: 'brachio', breacher: 'trike', river_reaper: 'spino', skyback: 'ptero',
+  powderback: 'anky', siege_corps: 'brachio', breacher: 'trike', river_reaper: 'spino', skyback: 'ptero', champion: 'trex',
 };
 export function familyFor(defId: string): VoiceFamily | null { return VOICE_FAMILY[defId] ?? null; }
 

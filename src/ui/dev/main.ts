@@ -17,6 +17,7 @@ const art = ((artIndex as unknown as { ui?: Record<string, string> }).ui ?? {}) 
 const log: string[] = [];
 const hooks: AppHooks = {
   startSkirmish: (c) => note(`startSkirmish ${JSON.stringify(c)}`),
+  startLastStand: (r) => note(`startLastStand ${r}`),
   startMission: (id) => note(`startMission ${id}`),
   resume: () => note('resume'),
   restart: () => {
@@ -56,10 +57,11 @@ const services: ShellServices = {
   },
   artFor: (name) => (art[name] ? `/${art[name]}` : null),
   missions: [
-    { id: 'm1', title: 'The First Planting', realm: 'crown', blurb: 'Plant a base, harvest, and hold the ridge against a raiding party.', objectives: ['Plant a Siege Corps', 'Reach Keep tier', 'Destroy the raiding camp'], locked: false, completed: true },
-    { id: 'm2', title: 'Salt on the Water', realm: 'marsh', blurb: 'Cross the flooded plain with Marsh Rangers and take the river fort from behind.', objectives: ['Cross the flooded plain', 'Capture the river fort'], locked: false, completed: false },
-    { id: 'm3', title: 'Before They Finish', realm: 'horde', blurb: 'The Crown is still building walls. You have until the second Keep.', objectives: ['Destroy the enemy base before it reaches Keep'], locked: true, completed: false },
+    { id: 'm1', title: 'The First Planting', realm: 'crown', blurb: 'Plant a base, harvest, and hold the ridge against a raiding party.', objectives: ['Plant a Siege Corps', 'Reach Keep tier', 'Destroy the raiding camp'], locked: false, completed: true, stars: 2, par: 8, art: null },
+    { id: 'm2', title: 'Salt on the Water', realm: 'marsh', blurb: 'Cross the flooded plain with Marsh Rangers and take the river fort from behind.', objectives: ['Cross the flooded plain', 'Capture the river fort'], locked: false, completed: false, stars: 0, par: 8, art: null },
+    { id: 'm3', title: 'Before They Finish', realm: 'horde', blurb: 'The Crown is still building walls. You have until the second Keep.', objectives: ['Destroy the enemy base before it reaches Keep'], locked: true, completed: false, stars: 0, par: 8, art: null },
   ],
+  progress: { next: 'm2', bestWave: 7, won: 1, quickDifficulty: 'warlord' },
 };
 
 const shell = mountShell(document.getElementById('ui-root') as HTMLElement, hooks, services);

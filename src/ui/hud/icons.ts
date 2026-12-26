@@ -14,15 +14,17 @@ import close_ from 'bootstrap-icons/icons/x-lg.svg?raw';
 import check_ from 'bootstrap-icons/icons/check-lg.svg?raw';
 import lock_ from 'bootstrap-icons/icons/lock-fill.svg?raw';
 import seed_ from '@fortawesome/fontawesome-free/svgs/solid/seedling.svg?raw';
-import wheat_ from '@fortawesome/fontawesome-free/svgs/solid/wheat-awn.svg?raw';
-import gem_ from '@fortawesome/fontawesome-free/svgs/solid/gem.svg?raw';
+import meat_ from '@fortawesome/fontawesome-free/svgs/solid/drumstick-bite.svg?raw';
+import ore_ from '@fortawesome/fontawesome-free/svgs/solid/mountain.svg?raw';
+import burst_ from '@fortawesome/fontawesome-free/svgs/solid/burst.svg?raw';
+import horn_ from '@fortawesome/fontawesome-free/svgs/solid/bullhorn.svg?raw';
 import flag_ from '@fortawesome/fontawesome-free/svgs/solid/flag.svg?raw';
 import { icon as kitIcon, type IconName } from '../kit/icons';
 
 const RAW = {
   move: move_, stop: stop_, rally: rally_, pack: pack_, upgrade: up_, attack: atk_,
   play: play_, pause: pause_, menu: list_, down: down_, up: upc_, x: close_, tick: check_, lock: lock_,
-  plant: seed_, feed: wheat_, iron: gem_, capture: flag_,
+  plant: seed_, feed: meat_, iron: ore_, capture: flag_, stomp: burst_, banner: flag_, roar: horn_,
 } as const;
 
 export type HudIconName = keyof typeof RAW;

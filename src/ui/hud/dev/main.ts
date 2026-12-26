@@ -141,9 +141,9 @@ add('alert: spotted', () => publish([{ type: 'alert', owner: me, kind: 'enemy-sp
 add('alert: low pop', () => publish([{ type: 'alert', owner: me, kind: 'low-pop', x: 12, y: 12 }]));
 add('objectives + hint', () => {
   game.objectives = [
-    { id: 'a', text: 'Plant your base', done: true, hidden: false, optional: false },
-    { id: 'b', text: 'Train three Flankers', done: false, hidden: false, optional: false },
-    { id: 'c', text: 'Find the iron node', done: false, hidden: false, optional: true },
+    { id: 'a', text: 'Plant your base', done: true, hidden: false, optional: false, progress: '' },
+    { id: 'b', text: 'Train three Flankers', done: false, hidden: false, optional: false, progress: '' },
+    { id: 'c', text: 'Find the iron node', done: false, hidden: false, optional: true, progress: '1/3' },
   ];
   game.hint = 'Select the Siege Corps and press P to plant it on open grass.';
 });

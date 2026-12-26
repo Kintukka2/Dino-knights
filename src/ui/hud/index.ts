@@ -2,6 +2,10 @@
 import type { Game } from '../../game';
 import { h } from '../kit/h';
 import { createAlerts } from './alerts';
+import { createChampion } from './champion';
+import { createDecree } from './decree';
+import { createSiege } from './siege';
+import { createTarget } from './target';
 import { createBanner } from './banner';
 import { createCommandCard } from './commandcard';
 import type { Component, HudCtx } from './component';
@@ -30,15 +34,38 @@ export function mountHud(root: HTMLElement, game: Game, services: HudServices): 
   const alerts = createAlerts(ctx);
   const banner = createBanner(ctx);
 
-  const parts: Component[] = [top, ctl, objectives, banner, alerts, minimap, selection, card, touchbar];
-  const bottom = h('div', { class: 'hud-bottom' }, touchbar.el, minimap.el, selection.el, card.el);
-  wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom);
+  const champion = createChampion(ctx);
+  const siege = createSiege(ctx);
+  const target = createTarget(ctx);
+  const decree = createDecree(ctx);
+
+  const parts: Component[] = [top, ctl, objectives, siege, banner, alerts, minimap, selection, card, champion, touchbar, target, decree];
+  const tools = h('div', { class: 'hud-tools' }, champion.el, touchbar.el, target.el);
+  const bottom = h('div', { class: 'hud-bottom' }, tools, minimap.el, selection.el, card.el);
+  banner.el.prepend(siege.el);
+  wrap.append(top.el, ctl.el, objectives.el, banner.el, alerts.el, bottom, decree.el);
+
+  // Ring the button the guide is talking about. Looked up again when the step or the buttons change.
+  let ringed: Element | null = null;
+  const ring = (): void => {
+    const id = game.guide?.focus;
+    const next = id ? wrap.querySelector(`[data-coach="${id}"]`) : null;
+    if (next === ringed) {
+      if (next && !next.classList.contains('is-coached')) next.classList.add('is-coached');
+      return;
+    }
+    ringed?.classList.remove('is-coached');
+    next?.classList.add('is-coached');
+    ringed = next;
+  };
   root.appendChild(wrap);
 
   return {
     update(timeMs) {
       for (const p of parts) p.update(timeMs);
+      ring();
     },
+    busy: () => decree.open,
     dispose() {
       for (const p of parts) p.dispose?.();
       wrap.remove();

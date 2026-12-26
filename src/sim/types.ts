@@ -1,5 +1,7 @@
 // Shared simulation types. See docs/CONTRACTS.md. Nothing here may import rendering code.
 import type { PlayerStats } from '../app/config';
+import type { PowerId } from '../data/champions';
+import type { DecreeId } from '../data/decrees';
 import type { DamageType, Realm } from '../data/defs';
 import type { Rng } from './core';
 import type { SimEvent } from './events';
@@ -75,6 +77,41 @@ export interface Entity {
   captureProgress: number;
   /** neutral warband home point (milli-tiles) */
   home: Point | null;
+  /** kills made, and the veteran rank (0..3) they earned; for a champion the rank is its level - 1 */
+  kills: number;
+  rank: number;
+  /** cannot move or fight before this tick (Roar) */
+  frozenUntil: number;
+  /** hits harder and runs faster before this tick (Banner) */
+  ralliedUntil: number;
+}
+
+/** A side's hero. Lives on the player because it outlasts the entity. */
+export interface ChampionState {
+  /** entity id while alive, 0 while waiting to return */
+  id: number;
+  level: number;
+  xp: number;
+  /** ticks until it may return */
+  respawn: number;
+  /** ticks until each power is ready again, in POWERS order */
+  cooldowns: [number, number, number];
+}
+
+/** Attack waves without an enemy base: Last Stand and the missions that borrow it. */
+export interface SiegeState {
+  /** player id the waves belong to */
+  player: number;
+  /** last wave sent, 0 before the first */
+  wave: number;
+  /** waves beaten outright */
+  cleared: number;
+  /** ticks until the next wave */
+  timer: number;
+  /** waves to survive; 0 means it never ends */
+  total: number;
+  /** multiplies every wave's budget */
+  strength: number;
 }
 
 export interface Player {
@@ -93,6 +130,13 @@ export interface Player {
   stats: PlayerStats;
   /** multiplier on harvested resources (AI difficulty handicap; 1 for humans) */
   incomeMult: number;
+  champion: ChampionState | null;
+  /** decrees in force, in the order they were chosen */
+  decrees: DecreeId[];
+  /** three decrees waiting for a choice */
+  offer: DecreeId[] | null;
+  /** highest base tier already rewarded with an offer */
+  decreeTier: number;
 }
 
 /** A shot in flight. Damage lands when `tick` is reached. */
@@ -127,6 +171,7 @@ export interface World {
   pending: Pending[];
   /** player id of the neutral warbands, or -1 */
   neutral: number;
+  siege: SiegeState | null;
   over: boolean;
   winner: number;
   overReason: 'elimination' | 'objective' | 'resign';
@@ -146,6 +191,8 @@ export type Command =
   | { type: 'train'; player: number; baseId: number; defId: string }
   | { type: 'cancelTrain'; player: number; baseId: number; index: number }
   | { type: 'rally'; player: number; baseId: number; x: number; y: number }
+  | { type: 'power'; player: number; power: PowerId }
+  | { type: 'decree'; player: number; id: DecreeId }
   | { type: 'resign'; player: number };
 
 export interface CommandResult {

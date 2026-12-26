@@ -4,7 +4,9 @@ import type { Game } from '../../game';
 import { SPEEDS } from '../../game';
 import { toTiles } from '../../sim/core';
 import type { Entity } from '../../sim/types';
-import { doAction, showChip } from './actions';
+import { POWERS } from '../../data/champions';
+import { championOf } from '../../sim/champion';
+import { castPower, doAction, selectArmy, showChip } from './actions';
 import { activeSubgroup, buildSubgroups, cycleSubgroup, GRID_KEYS, hudState, isBase, isCarrierDef, HUD_SPEEDS } from './logic';
 
 export interface HotkeyRow {
@@ -15,19 +17,23 @@ export interface HotkeyRow {
 
 /** The user-facing contract. The Help screen renders this table. */
 export const HOTKEY_TABLE: readonly HotkeyRow[] = [
+  { keys: '0', action: 'Select your whole army' },
+  { keys: 'C', action: 'Select your champion', note: 'Press twice to centre the camera.' },
+  { keys: 'Q W E', action: 'Champion powers: Stomp, Banner, Roar', note: 'While no base is selected.' },
   { keys: 'A', action: 'Attack-move', note: 'Units selected. Click the map; Esc cancels.' },
   { keys: 'S', action: 'Stop', note: 'Units selected.' },
   { keys: 'P', action: 'Plant base', note: 'Siege Corps selected.' },
   { keys: 'K', action: 'Pack up', note: 'Planted base selected.' },
   { keys: 'U', action: 'Upgrade base', note: 'Planted base selected.' },
   { keys: 'Y', action: 'Set rally point', note: 'Planted base selected. Click the map.' },
-  { keys: 'Q W E R / A S D F / Z X C V', action: 'Train', note: 'Planted base selected. Shift queues five.' },
+  { keys: 'Q W E R T / A S D F G', action: 'Train', note: 'Planted base selected. Shift queues five.' },
   { keys: 'Tab', action: 'Cycle unit type in the selection', note: 'Shift+Tab goes back.' },
   { keys: 'Esc', action: 'Cancel a command, then deselect' },
   { keys: 'H', action: 'Jump to your next base' },
   { keys: 'Space', action: 'Jump to the last alert' },
   { keys: 'Ctrl+1..9', action: 'Set a control group' },
   { keys: '1..9', action: 'Select a control group', note: 'Press twice to centre the camera on it.' },
+  { keys: 'B', action: 'Pause and resume', note: 'You can still give orders while paused.' },
   { keys: '+ / -', action: 'Game speed up / down' },
   { keys: 'Arrow keys', action: 'Pan the camera', note: 'Also edge scroll, middle-drag and the minimap.' },
 ];
@@ -69,6 +75,23 @@ export function jumpToNextBase(game: Game, centerOnTile: (x: number, y: number) 
   game.selected.clear();
   game.selected.add(b.id);
   centerOnTile(toTiles(b.x), toTiles(b.y));
+  return true;
+}
+
+/** Select the champion; a second press centres the camera on it. */
+export function jumpToChampion(game: Game, centerOnTile: (x: number, y: number) => void, at: number): boolean {
+  const c = game.world.players[game.localPlayer]?.champion;
+  if (!c) return false;
+  const e = championOf(game.world, game.localPlayer);
+  if (!e) {
+    game.toast?.(`Your champion returns in ${Math.ceil(c.respawn / 20)} seconds.`, 'info');
+    return true;
+  }
+  const st = hudState(game);
+  if (at - st.lastHeroTap <= DOUBLE_TAP_MS) centerOnTile(toTiles(e.x), toTiles(e.y));
+  st.lastHeroTap = at;
+  game.selected.clear();
+  game.selected.add(e.id);
   return true;
 }
 
@@ -125,6 +148,10 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     const mod = ev.ctrlKey || ev.metaKey;
     const digit = digitOf(ev);
     if (digit !== null && digit >= 1 && !ev.altKey && !(ev.shiftKey && !mod)) return groupKey(digit, ev);
+    if (digit === 0 && !mod && !ev.altKey) {
+      if (selectArmy(game) === 0) game.toast?.('You have no units yet. Train some at a planted base.', 'info');
+      return true;
+    }
     if (ev.altKey) return false;
 
     switch (ev.key) {
@@ -161,6 +188,11 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
     const k = ev.key.length === 1 ? ev.key.toUpperCase() : '';
     if (!k) return false;
     if (k === 'H') return !ev.repeat && nextBase();
+    if (k === 'B') {
+      if (!ev.repeat && !game.isReplay) game.paused = !game.paused;
+      return true;
+    }
+    if (k === 'C') return !ev.repeat && jumpToChampion(game, (x, y) => ctx.centerOnTile(x, y), now());
 
     const subs = buildSubgroups(game.selectedEntities());
     const sub = activeSubgroup(game, subs);
@@ -171,6 +203,8 @@ export function createHotkeys(game: Game, ctx: HotkeyCtx): Hotkeys {
       const defId = slot >= 0 ? UNIT_ORDER[slot] : undefined;
       if (defId) return result(doAction(game, 'train', sub, { defId, shift: ev.shiftKey }));
     }
+    const power = POWERS.find((p) => p.hotkey === k);
+    if (power && game.world.players[game.localPlayer]?.champion) return ev.repeat || result(castPower(game, power.id));
     if (ev.repeat) return ['A', 'S', 'P', 'K', 'U', 'Y'].includes(k);
     switch (k) {
       case 'A':

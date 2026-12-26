@@ -9,6 +9,7 @@ const log = (...a) => console.log(...a);
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const problems = [];
+  let decrees = 0;
   page.on('console', (m) => { if (m.type() === 'error') problems.push('[console] ' + m.text()); });
   page.on('pageerror', (e) => problems.push('[pageerror] ' + e.message));
   const shot = async (n) => { await page.screenshot({ path: `${out}/${n}.png` }); };
@@ -20,13 +21,13 @@ const log = (...a) => console.log(...a);
     await page.waitForTimeout(1200);
     await shot('01-title');
   });
-  await step('skirmish setup opens', async () => {
-    await page.getByRole('button', { name: /^skirmish/i }).first().click();
+  await step('custom battle setup opens', async () => {
+    await page.getByRole('button', { name: /^custom battle/i }).first().click();
     await page.waitForTimeout(700);
     await shot('02-skirmish');
   });
   await step('start a skirmish and reach the game', async () => {
-    await page.getByRole('button', { name: /start skirmish/i }).click();
+    await page.getByRole('button', { name: /start battle/i }).click();
     await page.waitForFunction(() => window.__dk && window.__dk.game, null, { timeout: 60000 });
     await page.waitForTimeout(2500);
     await shot('03-game-start');
@@ -54,7 +55,13 @@ const log = (...a) => console.log(...a);
   });
   await step('fast-forward five game minutes; the AI builds and the game stays healthy', async () => {
     await page.evaluate(() => { window.__dk.game.speed = 8; });
-    await page.waitForTimeout(15000);
+    // Decrees hold the clock until one is chosen.
+    for (let i = 0; i < 15; i++) {
+      await page.waitForTimeout(1000);
+      const card = page.locator('.hud-decree__card').first();
+      if (await card.isVisible().catch(() => false)) { await page.screenshot({ path: `${out}/06-decree.png` }); await card.click(); decrees++; }
+    }
+    if (decrees < 1) throw new Error('the Keep did not offer a decree');
     const s = await page.evaluate(() => { const g = window.__dk.game; const w = g.world; const ai = [...w.entities.values()].filter((e) => e.owner === 1); return { tick: w.tick, aiUnits: ai.length, aiBases: ai.filter((e) => e.defId === 'siege_corps').length, aiPlanted: ai.filter((e) => e.state === 'planted').length, over: w.over }; });
     log('     ', JSON.stringify(s));
     if (s.tick < 1200) throw new Error('sim too slow: tick ' + s.tick);
@@ -85,6 +92,22 @@ const log = (...a) => console.log(...a);
     await page.waitForFunction(() => window.__dk && window.__dk.game && window.__dk.game.isReplay, null, { timeout: 60000 });
     await page.waitForTimeout(4000);
     await shot('09-replay');
+  });
+
+  await step('Last Stand starts from the title with a wave counter', async () => {
+    await page.goto(base, { waitUntil: 'load' });
+    await page.getByRole('button', { name: /^last stand/i }).click();
+    await page.waitForTimeout(700);
+    await shot('10-laststand');
+    await page.getByRole('button', { name: /start as the marsh/i }).click();
+    await page.waitForFunction(() => window.__dk && window.__dk.game && window.__dk.game.world.siege, null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('p');
+    await page.evaluate(() => { window.__dk.game.speed = 8; });
+    await page.waitForFunction(() => window.__dk.game.world.siege.wave >= 1, null, { timeout: 40000 });
+    await page.waitForTimeout(1200);
+    await shot('11-wave');
+    if (!(await page.locator('.hud-siege').isVisible())) throw new Error('no wave counter');
   });
 
   log('\nconsole/page problems:', problems.length ? '\n' + problems.join('\n') : 'none');
