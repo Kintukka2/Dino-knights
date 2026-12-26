@@ -35,27 +35,27 @@ export const theLongRoad: Mission = {
   title: 'The Long Road',
   realm: 'crown',
   enemyRealm: 'horde',
-  blurb: 'Walk a fortress across open country to Fenwick Ford. The orders say the road is clear. The orders were written indoors.',
+  blurb: 'Escort your Siege Corps to Fenwick Ford. The road is supposed to be safe.',
   config: { seed: 64, mapSize: 'medium', fog: true, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'keyart',
   par: 8,
   intro: [
-    'Bring your Siege Corps to Fenwick Ford, in the far corner, and plant it there.',
-    'Two groups of mercenaries are sitting on the road. Riders will come from the sides, and more of them each time.',
-    'You can plant on the way to train and heal, then pack up with K and walk on. Every minute you stay, the riders get braver.',
+    'Walk your Siege Corps to Fenwick Ford in the far corner of the map, then plant it there.',
+    'Two groups of mercenaries are blocking the road, and riders will attack you along the way.',
+    'You can plant along the way to train and heal. Don\'t stay too long, because the attacks get bigger over time.',
   ],
-  outro: 'The ford is held. The garrison that was meant to hold it left a week ago, on written orders.',
+  outro: 'We made it, but the ford\'s deserted. The garrison was ordered out a week ago.',
   hints: [
-    { atTick: 0, text: 'Plant here first and train a few units. A Siege Corps cannot fight while it walks, so it needs an escort.' },
-    { when: (w) => army(w, PLAYER).length >= 8 && plantedBases(w, PLAYER).length > 0, text: 'That is an escort. Select the base, press K to pack up, and walk it toward the ring on the minimap. Send the army ahead.' },
-    { when: (w) => get(w, 'riders') >= 3, text: 'The riders go for the Siege Corps. Keep a few units beside it when the rest move forward.' },
-    { when: atFord, text: 'Planted. The last riders are coming in from the road you just walked. Fight next to the base.' },
+    { atTick: 0, text: 'Plant here first and train a few units. Your Siege Corps can\'t fight while it\'s walking, so it needs an escort.' },
+    { when: (w) => army(w, PLAYER).length >= 8 && plantedBases(w, PLAYER).length > 0, text: 'Your escort is ready. Select your base, press K to pack up, then head for the ring on the minimap. Send the army in front.' },
+    { when: (w) => get(w, 'riders') >= 3, text: 'The riders are after your Siege Corps. Keep a few units next to it.' },
+    { when: atFord, text: 'You\'ve reached the ford. One last attack is coming, so stay close to your base.' },
   ],
   objectives: [
     obj('ford', 'Plant your Siege Corps at Fenwick Ford', atFord),
-    obj('last', 'Beat the riders who follow you there', ridersBeaten),
-    obj('escort', 'Finish with eight units still standing', (w, p) => ridersBeaten(w) && army(w, p).length >= 8, { optional: true, progress: (w, p) => count(army(w, p).length, 8) }),
+    obj('last', 'Defeat the riders who follow you to the ford', ridersBeaten),
+    obj('escort', 'Finish with at least eight units alive', (w, p) => ridersBeaten(w) && army(w, p).length >= 8, { optional: true, progress: (w, p) => count(army(w, p).length, 8) }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -84,7 +84,7 @@ export const theLongRoad: Mission = {
   },
   triggers: [
     {
-      id: 'last', notice: 'The last riders are on the road behind you.', when: atFord,
+      id: 'last', notice: 'The last riders are coming up the road behind you.', when: atFord,
       run: (w, run) => {
         const from = at(w, 0.5, 0.5);
         const t = nearestPassable(w.map, 'land', from.x, from.y) ?? from;
@@ -94,16 +94,16 @@ export const theLongRoad: Mission = {
     },
   ],
   chatter: [
-    { when: (w) => w.tick > seconds(20), lines: [{ who: 'pell', text: 'The Chancellor writes that the road is clear. The Chancellor has underlined it.' }] },
-    { when: (w) => get(w, 'riders') >= 1, lines: [{ who: 'rook', text: 'Riders. They came from the side, not from behind. Somebody told them where we would be.' }] },
-    { when: (w) => holders(w, ENEMY, roadblocks(w)[0]) === 0, lines: [{ who: 'pell', text: 'New coins in their saddlebags, Marshal. Crown mint. This year.' }] },
-    { when: atFord, lines: [{ who: 'rook', text: 'Where is the garrison?' }, { who: 'pell', text: 'Reassigned. Last week. By letter.' }] },
+    { when: (w) => w.tick > seconds(20), lines: [{ who: 'pell', text: 'The Chancellor said this road was clear.' }, { who: 'rook', text: 'I know. Keep your eyes open.' }] },
+    { when: (w) => get(w, 'riders') >= 1, lines: [{ who: 'rook', text: 'Riders! They were waiting for us.' }] },
+    { when: (w) => holders(w, ENEMY, roadblocks(w)[0]) === 0, lines: [{ who: 'pell', text: 'These mercenaries are carrying Crown gold, Marshal. It\'s brand new.' }] },
+    { when: atFord, lines: [{ who: 'rook', text: 'Where\'s the garrison?' }, { who: 'pell', text: 'There\'s nobody here, Marshal.' }] },
   ],
   markers: (w) => [{ ...centre(farOf(w)), r: FORD_RADIUS, label: 'Fenwick Ford', tone: atFord(w) ? 'mine' : 'goal' }],
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell on the road. Keep the escort beside it when riders appear.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your Siege Corps fell on the road. Keep your army close to it next time.' : null),
 };
 
-// ---- A Loud Night -----------------------------------------------------------------------------------------
+// ---- Jailbreak (a-loud-night) -----------------------------------------------------------------------------------------
 
 const PENS = 4;
 const PEN = [0, 1, 2, 3];
@@ -116,24 +116,24 @@ const beat = (w: World): Spot[] => [at(w, 0.42, 0.55), at(w, 0.62, 0.6), at(w, 0
 
 export const aLoudNight: Mission = {
   id: 'a-loud-night',
-  title: 'A Loud Night',
+  title: 'Jailbreak',
   realm: 'horde',
   enemyRealm: 'crown',
-  blurb: 'No base, no reinforcements, no plan worth writing down. Your riders are in Crown pens. Go and get them.',
+  blurb: 'Break the Horde\'s scouts out of a Crown prison camp. You won\'t have a base.',
   config: { seed: 205, mapSize: 'large', fog: true, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'portrait_horde',
   par: 7,
   intro: [
-    'You have Warchief Ash and five riders. There is no base to go home to, so your units heal in the field when they are left alone for a few seconds.',
-    'Four pens hold your people. Beat the guards at a pen and everyone inside joins you. You need three pens; the fourth is up to you.',
-    'Then get Ash to the gate in the far corner. If Ash falls, nobody gets out.',
+    'You have Warchief Ash, five riders and no base. Your units heal on their own when they\'re out of combat.',
+    'Prisoners are being held in four pens. Defeat the guards at a pen and the prisoners will join you. Free at least three pens.',
+    'Then get Ash to the gate in the far corner. If Ash falls, the mission is over.',
   ],
-  outro: 'Everyone who could walk walked out of the gate. Everyone who could not was carried by something with teeth.',
+  outro: 'Everyone\'s out, Warchief. I owe you one.',
   hints: [
-    { atTick: 0, text: 'Press 0 to select everyone. The rings on the minimap are the pens. The nearest has the fewest guards.' },
-    { when: (w) => freed(w) >= 1, text: 'They joined your army. Press 0 again to include them, and wait a few seconds for everyone to heal before the next pen.' },
-    { when: (w) => freed(w) >= NEEDED, text: 'That is enough to leave. The gate is in the far corner. The last pen means more friends for the last fight.' },
+    { atTick: 0, text: 'Press 0 to select everyone. The rings on the minimap show the pens. Start with the closest one, because it has the fewest guards.' },
+    { when: (w) => freed(w) >= 1, text: 'The prisoners have joined you. Press 0 again to select them too. Let everyone heal before you attack the next pen.' },
+    { when: (w) => freed(w) >= NEEDED, text: 'You\'ve freed enough prisoners to leave through the gate. You can also free the last pen for a bigger army.' },
   ],
   objectives: [
     obj('pens', 'Free the riders in three pens', (w) => freed(w) >= NEEDED, { progress: (w) => count(freed(w), NEEDED) }),
@@ -179,7 +179,7 @@ export const aLoudNight: Mission = {
   },
   triggers: PEN.map((i) => ({
     id: `pen${i}`,
-    notice: 'A pen is open. Its riders have joined you.',
+    notice: 'Pen opened. The prisoners have joined you.',
     when: (w: World) => holders(w, ENEMY, pensOf(w)[i] as Spot) === 0,
     run: (w: World) => {
       squad(w, PLAYER, FREED[i] as string[], pensOf(w)[i] as Spot);
@@ -187,16 +187,16 @@ export const aLoudNight: Mission = {
     },
   })),
   chatter: [
-    { when: (w) => w.tick > seconds(4), lines: [{ who: 'ash', text: 'Quietly, now.' }, { who: 'pell', text: 'For the record, Warchief, one of the tyrannosaurs is already roaring.' }] },
-    { when: (w) => freed(w) >= 1, lines: [{ who: 'ash', text: 'Can you ride? Good. Can you ride angry?' }] },
-    { when: (w) => get(w, 'fired.pen2') > 0, lines: [{ who: 'ash', text: 'These are not mine. Rangers. What is the Crown doing with Marsh prisoners?' }] },
-    { when: (w) => freed(w) >= NEEDED, lines: [{ who: 'ash', text: 'To the gate. Whoever is standing in front of it has had a long life already.' }] },
+    { when: (w) => w.tick > seconds(4), lines: [{ who: 'ash', text: 'Stay quiet. We want to reach the pens before they raise the alarm.' }] },
+    { when: (w) => freed(w) >= 1, lines: [{ who: 'brak', text: 'Warchief! I knew you\'d come.' }, { who: 'ash', text: 'Grab a mount, Brak. We\'re not done yet.' }] },
+    { when: (w) => get(w, 'fired.pen2') > 0, lines: [{ who: 'ash', text: 'You\'re not Horde. You\'re Marsh Rangers. What are you doing here?' }, { who: 'brak', text: 'Same as us, Warchief. Dross sold them too.' }] },
+    { when: (w) => freed(w) >= NEEDED, lines: [{ who: 'ash', text: 'That\'s enough of us to fight our way out. Head for the gate!' }] },
   ],
   markers: (w) => [
     ...pensOf(w).map((s, i): Marker => ({ ...centre(s), r: 3, label: get(w, `fired.pen${i}`) ? 'Open pen' : 'Pen', tone: get(w, `fired.pen${i}`) ? 'mine' : 'enemy' })),
     { ...centre(farOf(w)), r: 4, label: 'Gate', tone: freed(w) >= NEEDED ? 'goal' : 'idle' },
   ],
-  failure: (w) => (hero(w) === null ? 'Ash fell, and there was no base to come back to. Let everyone heal between fights.' : null),
+  failure: (w) => (hero(w) === null ? 'Ash fell. Let your army heal between fights.' : null),
 };
 
 // ---- Three Wells ------------------------------------------------------------------------------------------
@@ -216,26 +216,26 @@ export const threeWells: Mission = {
   title: 'Three Wells',
   realm: 'marsh',
   enemyRealm: 'horde',
-  blurb: 'Three wells, two armies, one dry summer. Hold more of them for longer than the other side does.',
+  blurb: 'Only three wells still have water. Hold them until your barrels are full.',
   config: { seed: 309, mapSize: 'medium', fog: false, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'mission3',
   par: 8,
   intro: [
-    'Stand a unit beside a well with no enemy near it and the well is yours. It stays yours until somebody else does the same.',
-    'Every well you hold fills your barrels. Every well the riders hold fills theirs. Fill yours first.',
-    'They have no base here. They come in from the far corner in groups, and each group picks a well.',
+    'To claim a well, move units next to it and clear out any enemies. It stays yours until the enemy takes it back.',
+    'Each well you hold fills your barrels. Each well the enemy holds fills theirs. Fill yours first.',
+    'The riders have no base here. They arrive in groups from the far corner of the map.',
   ],
-  outro: 'The barrels are full and the wells are low. Lower than three armies could have drunk them.',
+  outro: 'That\'s the last barrel, Reeve. We\'ve got enough water for a few weeks.',
   hints: [
-    { atTick: 0, text: 'Plant, train, and send your starting units to the middle well at once. An empty well takes a few seconds to claim.' },
-    { when: (w) => held(w, PLAYER) >= 1, text: 'A claimed well keeps filling after you leave, but anyone can take it back. Two or three units beside each one will stop a small group.' },
-    { when: (w) => get(w, 'squads') >= 4, text: 'The groups are growing. Keep your champion and the main army near the middle well: it is a short walk from there to both of the others.' },
-    { when: (w) => get(w, 'theirs') / 2 > DRAIN * 0.6, text: 'Their barrels are more than half full. Take any well from them now, even for a minute.' },
+    { atTick: 0, text: 'Plant your base, then send your starting units to the middle well right away.' },
+    { when: (w) => held(w, PLAYER) >= 1, text: 'You keep a well even after your units leave, but the enemy can take it back. Leave two or three units to guard it.' },
+    { when: (w) => get(w, 'squads') >= 4, text: 'The enemy groups are getting bigger. Keep your main army at the middle well so it can reach the other two quickly.' },
+    { when: (w) => get(w, 'theirs') / 2 > DRAIN * 0.6, text: 'The enemy\'s barrels are more than half full. Take a well from them now.' },
   ],
   objectives: [
     obj('fill', 'Fill your barrels from the wells', (w) => get(w, 'ours') / 2 >= FILL, { progress: (w) => share(w, 'ours', FILL) }),
-    obj('race', 'Do it before the riders fill theirs', (w) => get(w, 'ours') / 2 >= FILL && get(w, 'theirs') / 2 < DRAIN, { progress: (w) => share(w, 'theirs', DRAIN) }),
+    obj('race', 'Finish before the enemy fills their barrels', (w) => get(w, 'ours') / 2 >= FILL && get(w, 'theirs') / 2 < DRAIN, { progress: (w) => share(w, 'theirs', DRAIN) }),
     obj('all', 'Hold all three wells at once', (w) => get(w, 'all') > 0, { optional: true }),
   ],
   setup: (w, run) => {
@@ -280,12 +280,12 @@ export const threeWells: Mission = {
     });
   },
   chatter: [
-    { when: (w) => w.tick > seconds(15), lines: [{ who: 'thorn', text: 'Those are not Ash\'s colours. Someone has bought themselves a small Horde.' }] },
-    { when: (w) => held(w, PLAYER) >= 2, lines: [{ who: 'thorn', text: 'Two wells. Put a guard on both and somebody patient in charge.' }] },
-    { when: (w) => get(w, 'ours') / 2 > FILL * 0.5, lines: [{ who: 'pell', text: 'Half full, Reeve. The rope is coming up longer each time. The water is going down.' }] },
+    { when: (w) => w.tick > seconds(15), lines: [{ who: 'fenna', text: 'Those aren\'t Horde riders, Reeve. Their banners are brand new.' }, { who: 'thorn', text: 'Mercenaries. Someone wants us to blame the Horde.' }] },
+    { when: (w) => held(w, PLAYER) >= 2, lines: [{ who: 'thorn', text: 'That\'s two wells. Leave some guards and keep moving.' }] },
+    { when: (w) => get(w, 'ours') / 2 > FILL * 0.5, lines: [{ who: 'fenna', text: 'We\'re halfway there, Reeve. But the water\'s dropping fast.' }] },
   ],
   markers: (w) => wellsOf(w).map((s, i): Marker => ({ ...centre(s), r: WELL_RADIUS, label: 'Well', tone: wellOwner(w, i) === PLAYER + 1 ? 'mine' : wellOwner(w, i) === ENEMY + 1 ? 'enemy' : 'idle' })),
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell.' : get(w, 'theirs') / 2 >= DRAIN ? 'The riders filled their barrels first. Take the middle well early and leave a guard on it.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell.' : get(w, 'theirs') / 2 >= DRAIN ? 'The enemy filled their barrels first. Take the middle well early and leave guards there.' : null),
 };
 
 // ---- The Toll Road ----------------------------------------------------------------------------------------
@@ -305,26 +305,26 @@ export const theTollRoad: Mission = {
   title: 'The Toll Road',
   realm: 'marsh',
   enemyRealm: 'crown',
-  blurb: 'The Chancellor pays an army by wagon. The wagons are the size of a house and walk past your front door.',
+  blurb: 'The Chancellor pays the mercenaries by wagon. Destroy the wagons before they get through.',
   config: { seed: 418, mapSize: 'medium', fog: false, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'portrait_marsh',
   par: 8,
   intro: [
-    `${WAGONS} pay wagons will cross the map from the north-west to the gate in the south-east. Destroy ${TAKE} of them.`,
-    `The first leaves in a little over a minute, and each one has a larger escort than the last. A destroyed wagon pays you ${lootFeed} feed and ${lootIron} iron.`,
-    `If ${WAGONS - TAKE + 1} wagons reach the gate, the pay gets through and the mercenaries stay hired.`,
+    `${WAGONS} pay wagons will cross the map, from the northwest to the gate in the southeast. Destroy ${TAKE} of them.`,
+    `The first wagon leaves in just over a minute. Each one has more guards than the last. You earn ${lootFeed} feed and ${lootIron} iron for every wagon you destroy.`,
+    `If ${WAGONS - TAKE + 1} wagons reach the gate, you lose.`,
   ],
-  outro: 'Four wagons of coin at the bottom of a bog. The mercenaries will notice on Friday.',
+  outro: 'That\'s the fourth wagon, Reeve. Nobody\'s getting paid this week.',
   hints: [
-    { atTick: 0, text: 'Plant and train. The road runs past your base through the middle of the map, so you choose where to fight.' },
-    { when: (w) => get(w, 'sent') >= 1, text: 'The first wagon is walking. Its ring moves on the minimap. Wagons do not shoot, so kill the escort first, then the wagon.' },
-    { when: (w) => get(w, 'taken') >= 1, text: 'Tyrant Riders and River Reapers break wagons fastest: crushing damage counts for more against them than spears do.' },
-    { when: (w) => get(w, 'through') >= 1, text: 'One got through. You can afford one more at most, so meet the next one earlier on the road.' },
+    { atTick: 0, text: 'Plant your base and train an army. The road runs right past you, so you can choose where to attack.' },
+    { when: (w) => get(w, 'sent') >= 1, text: 'The first wagon is on the road. Follow its ring on the minimap. Wagons can\'t fight back, so kill the guards first.' },
+    { when: (w) => get(w, 'taken') >= 1, text: 'Tyrant Riders and River Reapers destroy wagons the fastest.' },
+    { when: (w) => get(w, 'through') >= 1, text: 'A wagon got through. Attack the next one earlier on the road.' },
   ],
   objectives: [
     obj('wagons', `Destroy ${TAKE} pay wagons`, (w) => get(w, 'taken') >= TAKE, { progress: (w) => count(get(w, 'taken'), TAKE) }),
-    obj('none', 'Let no wagon through', (w) => get(w, 'taken') >= TAKE && get(w, 'through') === 0, { optional: true }),
+    obj('none', 'Don\'t let any wagon get through', (w) => get(w, 'taken') >= TAKE && get(w, 'through') === 0, { optional: true }),
   ],
   setup: (w) => {
     clearSide(w, ENEMY);
@@ -381,15 +381,15 @@ export const theTollRoad: Mission = {
     }
   },
   chatter: [
-    { when: (w) => get(w, 'sent') >= 1, lines: [{ who: 'thorn', text: 'There. Slow, heavy and very sure of itself. Let it come to the soft ground.' }] },
-    { when: (w) => get(w, 'taken') >= 1, lines: [{ who: 'pell', text: 'Coin, Reeve. Counted twice and stamped with three different seals.' }, { who: 'thorn', text: 'Three buyers for one war. Thrifty.' }] },
-    { when: (w) => get(w, 'taken') >= 2, lines: [{ who: 'vane', text: 'To whoever is robbing my wagons: I am prepared to discuss terms.' }, { who: 'thorn', text: 'Keep walking, Chancellor. The road is lovely this time of year.' }] },
+    { when: (w) => get(w, 'sent') >= 1, lines: [{ who: 'fenna', text: 'Here comes the first wagon!' }, { who: 'thorn', text: 'Let it get close. Then hit it from both sides.' }] },
+    { when: (w) => get(w, 'taken') >= 1, lines: [{ who: 'fenna', text: 'It\'s full of gold, Reeve. There must be a fortune in here.' }, { who: 'thorn', text: 'That could\'ve fed the whole Marsh this summer.' }] },
+    { when: (w) => get(w, 'taken') >= 2, lines: [{ who: 'vane', text: 'Whoever you are, leave my wagons alone and I will make you rich.' }, { who: 'thorn', text: 'Keep your gold, Chancellor. We want our river back.' }] },
   ],
   markers: (w) => [
     { ...centre(tollEnd(w)), r: 3, label: 'Toll gate', tone: 'enemy' },
     ...carriersOf(w, ENEMY).map((e): Marker => ({ x: e.x / MT, y: e.y / MT, r: 2.2, label: 'Pay wagon', tone: 'goal' })),
   ],
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell.' : get(w, 'through') > WAGONS - TAKE ? 'Too many wagons reached the gate. The mercenaries have been paid.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell.' : get(w, 'through') > WAGONS - TAKE ? 'Too many wagons got through. The mercenaries have been paid.' : null),
 };
 
 // ---- Night of Horns ---------------------------------------------------------------------------------------
@@ -412,26 +412,26 @@ export const nightOfHorns: Mission = {
   title: 'Night of Horns',
   realm: 'horde',
   enemyRealm: 'crown',
-  blurb: 'Every sword the Chancellor owns is walking toward one camp. The Horde has never defended a wall before. Tonight it learns.',
+  blurb: 'The Chancellor\'s whole army is coming for Ash\'s camp. Hold out until morning.',
   config: { seed: 512, mapSize: 'small', fog: false, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'mission2',
   par: 9,
   intro: [
-    `${HORNS} waves before dawn. Champions lead the fifth, and the last wave is everything that is left.`,
-    'Rook and Thorn have promised to send help. Hold until it arrives, then hold until morning.',
-    'Horde walls are thin, so fight in front of them. Your riders are cheap and train fast. Spend them on purpose.',
+    `Survive ${HORNS} waves of attackers. A champion leads the fifth.`,
+    'Rook and Thorn are on their way with reinforcements. Hold out until they arrive.',
+    'Horde bases have 10% less health, so fight in front of yours. Your units are cheap and quick to replace.',
   ],
-  outro: 'Dawn. Three banners over one camp, and nobody has suggested taking any of them down.',
+  outro: 'It\'s morning, Warchief, and they\'re running. We did it!',
   hints: [
-    { atTick: 0, text: 'Plant, train and upgrade to a Keep before the third horn. Tyrant Riders are the backbone of a Horde defence.' },
-    { when: (w) => cleared(w) >= 2, text: 'Help from the Crown arrives after the third wave. Put the Royal Guards in front and let them stand still: they take 30% less damage.' },
-    { when: (w) => cleared(w) >= 4, text: 'The next wave has a champion. Freeze it with Roar if you have it, or meet it with everyone at once.' },
-    { when: (w) => cleared(w) >= 6, text: 'Two more. Spend everything you have. There is nothing to save it for.' },
+    { atTick: 0, text: 'Plant your base and train an army. Try to upgrade to a Keep before the third wave so you can train Tyrant Riders.' },
+    { when: (w) => cleared(w) >= 2, text: 'The Crown arrives after the third wave. Put their Royal Guards in front. They take 30% less damage while standing still.' },
+    { when: (w) => cleared(w) >= 4, text: 'The next wave has a champion. Attack it with your whole army, and use Roar to freeze it if you can.' },
+    { when: (w) => cleared(w) >= 6, text: 'Two waves left. Spend everything you\'ve got.' },
   ],
   objectives: [
     obj('waves', `Survive ${HORNS} waves`, (w) => cleared(w) >= HORNS, { progress: (w) => count(cleared(w), HORNS) }),
-    obj('ash', 'Warchief Ash never falls', (w) => cleared(w) >= HORNS && !get(w, 'fell'), { optional: true }),
+    obj('ash', 'Keep Warchief Ash alive', (w) => cleared(w) >= HORNS && !get(w, 'fell'), { optional: true }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -443,14 +443,14 @@ export const nightOfHorns: Mission = {
     if (w.players[PLAYER]?.champion?.id === 0) set(w, 'fell', 1);
   },
   triggers: [
-    { id: 'rook', notice: 'The Crown has arrived: Royal Guards and a Powderback.', when: (w) => cleared(w) >= 3, run: (w) => arrive(w, ['royal_guard', 'royal_guard', 'royal_guard', 'powderback']) },
-    { id: 'thorn', notice: 'The Marsh has arrived: Rangers and River Reapers.', when: (w) => cleared(w) >= 5, run: (w) => arrive(w, ['marsh_ranger', 'marsh_ranger', 'river_reaper', 'river_reaper']) },
+    { id: 'rook', notice: 'The Crown has arrived with Royal Guards and a Powderback.', when: (w) => cleared(w) >= 3, run: (w) => arrive(w, ['royal_guard', 'royal_guard', 'royal_guard', 'powderback']) },
+    { id: 'thorn', notice: 'The Marsh has arrived with Rangers and River Reapers.', when: (w) => cleared(w) >= 5, run: (w) => arrive(w, ['marsh_ranger', 'marsh_ranger', 'river_reaper', 'river_reaper']) },
   ],
   chatter: [
-    { when: (w) => w.tick > seconds(12), lines: [{ who: 'ash', text: 'So we stand here. And they come to us. And that is the whole plan.' }, { who: 'rook', text: 'It is called a wall. You will get used to it.' }] },
-    { when: (w) => cleared(w) >= 3, lines: [{ who: 'rook', text: 'Crown Guards, on loan. I would like them back with the same number of limbs.' }] },
-    { when: (w) => cleared(w) >= 5, lines: [{ who: 'thorn', text: 'We took the river. The river was quicker.' }] },
-    { when: (w) => cleared(w) >= HORNS - 1, lines: [{ who: 'vane', text: 'Send the rest. All of it. Yes, the cooks.' }] },
+    { when: (w) => w.tick > seconds(12), lines: [{ who: 'ash', text: 'I hate waiting.' }, { who: 'brak', text: 'Here they come, Warchief!' }] },
+    { when: (w) => cleared(w) >= 3, lines: [{ who: 'rook', text: 'Sorry we\'re late, Warchief. Where do you need us?' }, { who: 'ash', text: 'In front!' }] },
+    { when: (w) => cleared(w) >= 5, lines: [{ who: 'thorn', text: 'The Marsh is here, Ash. Hold on a little longer.' }] },
+    { when: (w) => cleared(w) >= HORNS - 1, lines: [{ who: 'vane', text: 'Send everyone. I want that camp gone by morning.' }] },
   ],
   failure: (w, p) => (lostAllBases(w, p) ? `The camp fell after ${cleared(w)} ${cleared(w) === 1 ? 'wave' : 'waves'}.` : null),
 };
@@ -469,26 +469,26 @@ export const thePaymaster: Mission = {
   title: 'The Paymaster',
   realm: 'crown',
   enemyRealm: 'horde',
-  blurb: 'Captain Dross has been paid by everyone and beaten by nobody. The wages have stopped. Time to visit.',
+  blurb: 'Captain Dross is blocking the road to the dam. Defeat Dross and the mercenaries will give up.',
   config: { seed: 623, mapSize: 'medium', fog: true, neutrals: false, difficulty: 'recruit', startingResources: 'standard' },
   enemyAi: false,
   art: 'portrait_crown',
   par: 11,
   intro: [
-    'Captain Dross holds the north-east with the last mercenaries still taking orders. Defeat Dross and the rest go home.',
-    'Three camps still believe they will be paid. Clear a camp and Dross loses a quarter of their strength, because fewer people are standing in front.',
-    'You can walk straight at the Captain. People have tried it.',
+    'Captain Dross is camped in the northeast with the last of the mercenaries.',
+    'Dross has three camps for support. Each one you clear makes Dross weaker and earns you extra resources.',
+    'You can also attack Dross right away, but it\'ll be a much harder fight.',
   ],
-  outro: 'Dross has retired from soldiering, effective immediately, and has been very forthcoming about the Chancellor\'s address.',
+  outro: 'Dross has surrendered, Marshal. The other mercenaries are heading home.',
   hints: [
-    { atTick: 0, text: 'Plant and build an army first. Collectors will visit your base every minute or so, and there are more of them each time.' },
-    { when: (w) => paid(w) < 3, text: 'One camp fewer, and a chest of wages for you. Dross is weaker already. The minimap shows the camps that are left.' },
-    { when: (w) => paid(w) === 0, text: 'Nobody is left to stand in front of the Captain. Bring everyone, and use Stomp when the guards crowd around your champion.' },
-    { atTick: minutes(7), text: 'A Fortress trains Breachers, and Powderbacks outrange everything Dross has. You do not need to rush.' },
+    { atTick: 0, text: 'Plant your base and build an army. Dross will send a raid every minute or so, and the raids get bigger.' },
+    { when: (w) => paid(w) < 3, text: 'Dross just got weaker. The minimap shows the camps that are left.' },
+    { when: (w) => paid(w) === 0, text: 'All the camps are gone. Attack Dross with your whole army, and use Stomp when the guards crowd around your champion.' },
+    { atTick: minutes(7), text: 'Take your time. Powderbacks can hit Dross from a safe distance.' },
   ],
   objectives: [
     obj('dross', 'Defeat Captain Dross', (w) => get(w, 'dross') > 0 && !drossOf(w)),
-    obj('camps', 'Clear all three camps first', (w) => paid(w) === 0, { optional: true, progress: (w) => count(3 - paid(w), 3) }),
+    obj('camps', 'Clear every camp before you defeat Dross', (w) => paid(w) === 0, { optional: true, progress: (w) => count(3 - paid(w), 3) }),
   ],
   setup: (w, run) => {
     clearSide(w, ENEMY);
@@ -528,7 +528,7 @@ export const thePaymaster: Mission = {
   },
   triggers: [0, 1, 2].map((i) => ({
     id: `camp${i}`,
-    notice: 'Camp cleared. You keep the wages: 250 feed and 200 iron.',
+    notice: 'Camp cleared. You found 250 feed and 200 iron.',
     when: (w: World) => w.tick > 20 && holders(w, ENEMY, drossCamps(w)[i] as Spot) === 0,
     run: (w: World, run) => {
       pay(w, PLAYER, 250, 200);
@@ -541,20 +541,20 @@ export const thePaymaster: Mission = {
     },
   })),
   chatter: [
-    { when: (w) => w.tick > seconds(10), lines: [{ who: 'dross', text: 'Marshal. I have been paid to beat you four times this year. I am starting to feel I owe you something.' }] },
-    { when: (w) => get(w, 'visits') >= 1, lines: [{ who: 'dross', text: 'Collectors are on their way. Do be home.' }] },
-    { when: (w) => paid(w) === 1, lines: [{ who: 'dross', text: 'That was the good camp. I had a chair there.' }] },
-    { when: (w) => paid(w) === 0, lines: [{ who: 'dross', text: 'It has gone very quiet here.' }, { who: 'rook', text: 'Stay where you are, Captain.' }] },
-    { when: (w) => (drossOf(w)?.hp ?? 1e9) < (drossOf(w)?.maxHp ?? 0) * 0.4, lines: [{ who: 'dross', text: 'I would like to talk about surrender. Mine, I mean.' }] },
+    { when: (w) => w.tick > seconds(10), lines: [{ who: 'dross', text: 'Marshal Rook! I\'ve been paid to kill you four times this year. You\'re good for business.' }] },
+    { when: (w) => get(w, 'visits') >= 1, lines: [{ who: 'dross', text: 'I\'m sending some friends over to say hello.' }] },
+    { when: (w) => paid(w) === 1, lines: [{ who: 'dross', text: 'You\'re really starting to annoy me, Marshal.' }] },
+    { when: (w) => paid(w) === 0, lines: [{ who: 'dross', text: 'Where did everybody go?' }, { who: 'rook', text: 'Home. It\'s just you now, Captain.' }] },
+    { when: (w) => (drossOf(w)?.hp ?? 1e9) < (drossOf(w)?.maxHp ?? 0) * 0.4, lines: [{ who: 'dross', text: 'Wait! Maybe we can make a deal.' }] },
   ],
   markers: (w) => [
     ...drossCamps(w).flatMap((s, i): Marker[] => (get(w, `fired.camp${i}`) ? [] : [{ ...centre(s), r: 3, label: 'Camp', tone: 'enemy' }])),
     { ...centre(drossSeat(w)), r: 4, label: 'Captain Dross', tone: 'goal' },
   ],
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The collectors have collected.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. Leave some units at home to stop the raids.' : null),
 };
 
-// ---- The Chancellor's Table -------------------------------------------------------------------------------
+// ---- The Chancellor's Dam (the-chancellors-table) -------------------------------------------------------------------------------
 
 const HELP: Record<'crown' | 'horde' | 'marsh', string[]> = {
   crown: ['royal_guard', 'royal_guard', 'royal_guard', 'breacher', 'powderback'],
@@ -580,30 +580,30 @@ const helpAt = (i: 0 | 1 | 2, minute: number) => ({
 
 export const chancellorsTable: Mission = {
   id: 'the-chancellors-table',
-  title: 'The Chancellor\'s Table',
+  title: 'The Chancellor\'s Dam',
   realm: 'crown',
   enemyRealm: 'crown',
   leader: (run) => (run.choices.leader === 'horde' || run.choices.leader === 'marsh' ? run.choices.leader : 'crown'),
-  blurb: 'One Fortress, one dam and one Chancellor who has run out of other people. Choose who leads the way in.',
+  blurb: 'Lead all three realms against the Chancellor\'s fortress and free the river.',
   config: { seed: 777, mapSize: 'medium', fog: true, neutrals: true, difficulty: 'recruit', startingResources: 'rich' },
   art: 'mission1',
   par: 20,
   intro: [
-    'The Chancellor\'s Fortress is already built and already manned. You start with a full treasury and two friends.',
-    'Reinforcements from the other two realms arrive at three minutes, at seven, and in force at eleven.',
-    'Destroy or capture every base the Chancellor owns. Shade Agents can take a Fortress whole, if its guards are looking the other way.',
+    'The Chancellor already has a Fortress and an army. You start with plenty of resources.',
+    'Your allies will send reinforcements after 3, 7 and 11 minutes.',
+    'Destroy or capture every enemy base to win.',
   ],
-  outro: 'The dam gate went up at noon. By evening there was a river where the maps had always said there was one.',
+  outro: 'The gates are open! The river\'s flowing again.',
   hints: [
-    { atTick: 0, text: 'You can afford a Keep at once. Upgrade early, because the Fortress will not fall to Flankers.' },
-    { when: (w) => get(w, 'fired.help0') > 0, text: 'The first reinforcements are beside your base. They take orders from you now, and heal and gain ranks like any other unit.' },
-    { when: (w) => topTier(w, PLAYER) >= 3, text: 'Breachers do 150% extra damage to planted bases. Four of them behind a line of Royal Guards will open a Fortress.' },
-    { atTick: minutes(9), text: 'If your army is stuck in front of the walls, lead it away and send two Shade Agents in behind.' },
+    { atTick: 0, text: 'You have enough resources for a Keep, so upgrade right away. You\'ll need stronger units to break into the Fortress.' },
+    { when: (w) => get(w, 'fired.help0') > 0, text: 'Your allies have arrived at your base. You control them now.' },
+    { when: (w) => topTier(w, PLAYER) >= 3, text: 'Train Breachers to destroy the Fortress, and put Royal Guards in front to protect them.' },
+    { atTick: minutes(9), text: 'If you can\'t break through, lure the defenders away and send Shade Agents in to capture the base.' },
   ],
   objectives: [
-    obj('win', 'Bring down every base the Chancellor owns', (w) => w.players[ENEMY]?.eliminated === true, { progress: (w) => `${crownBases(w)} left` }),
-    obj('capture', 'Capture one of them whole', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
-    obj('citadel', 'Reach Citadel tier', (w, p) => topTier(w, p) >= 4, { optional: true }),
+    obj('win', 'Destroy or capture every enemy base', (w) => w.players[ENEMY]?.eliminated === true, { progress: (w) => `${crownBases(w)} left` }),
+    obj('capture', 'Capture an enemy base', (w, p) => (w.players[p]?.stats.basesCaptured ?? 0) >= 1, { optional: true }),
+    obj('citadel', 'Upgrade a base to a Citadel', (w, p) => topTier(w, p) >= 4, { optional: true }),
   ],
   setup: (w, run) => {
     const seat = carriersOf(w, ENEMY)[0];
@@ -626,18 +626,18 @@ export const chancellorsTable: Mission = {
     }
   },
   triggers: [
-    { ...helpAt(0, 3), notice: 'Reinforcements have reached your base.' },
-    { ...helpAt(1, 7), notice: 'More reinforcements have reached your base.' },
-    { ...helpAt(2, 11), notice: 'Both realms have sent everyone they can spare.' },
+    { ...helpAt(0, 3), notice: 'Reinforcements have arrived at your base.' },
+    { ...helpAt(1, 7), notice: 'More reinforcements have arrived at your base.' },
+    { ...helpAt(2, 11), notice: 'The last reinforcements have arrived at your base.' },
   ],
   chatter: [
-    { when: (w) => w.tick > seconds(8), lines: [{ who: 'vane', text: 'Three realms at my door. I sold each of you the same valley. I would have thought you had that in common.' }] },
-    { when: (w) => get(w, 'fired.help0') > 0, lines: [{ who: 'pell', text: 'Friends at the gate. I have written it down, because nobody will believe me.' }] },
-    { when: (w) => w.tick > minutes(6), lines: [{ who: 'vane', text: 'Whatever they are paying you, it is my money.' }] },
-    { when: (w) => get(w, 'fired.help1') > 0, lines: [{ who: 'thorn', text: 'The water is behind that wall. I can smell it.' }, { who: 'ash', text: 'Then we take the wall.' }, { who: 'rook', text: 'Finally. A plan with a wall in it.' }] },
-    { when: (w) => (w.players[PLAYER]?.stats.structuresDestroyed ?? 0) + (w.players[PLAYER]?.stats.basesCaptured ?? 0) > 0 && crownBases(w) > 0, lines: [{ who: 'vane', text: 'That one was insured.' }] },
+    { when: (w) => w.tick > seconds(8), lines: [{ who: 'vane', text: 'The Crown, the Horde and the Marsh, all together. You should be killing each other.' }] },
+    { when: (w) => get(w, 'fired.help0') > 0, lines: [{ who: 'pell', text: 'Our allies are here! I\'ll send them to you.' }] },
+    { when: (w) => w.tick > minutes(6), lines: [{ who: 'vane', text: 'I will pay double to anyone who changes sides!' }] },
+    { when: (w) => get(w, 'fired.help1') > 0, lines: [{ who: 'thorn', text: 'I can hear the water behind that wall.' }, { who: 'ash', text: 'Then let\'s knock it down.' }] },
+    { when: (w) => (w.players[PLAYER]?.stats.structuresDestroyed ?? 0) + (w.players[PLAYER]?.stats.basesCaptured ?? 0) > 0 && crownBases(w) > 0, lines: [{ who: 'vane', text: 'Hold them back, you cowards! Protect the dam.' }] },
   ],
-  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The Chancellor has already sold the ground it stood on.' : null),
+  failure: (w, p) => (lostAllBases(w, p) ? 'Your last base fell. The Chancellor still controls the river.' : null),
 };
 
 

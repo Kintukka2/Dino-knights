@@ -226,9 +226,9 @@ export class Game {
     if (e.type === 'levelUp' && e.owner === me) {
       const p = (['stomp', 'banner', 'roar'] as const).map(powerDef).find((d) => d.level === e.level);
       this.toast?.(`Champion level ${e.level}.${p ? ` ${p.name} unlocked: press ${p.hotkey}.` : ''}`, 'ok');
-    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. Back in ${Math.round(e.seconds)} seconds, if a base is planted.`, 'error');
+    } else if (e.type === 'championDown' && e.owner === me) this.toast?.(`Your champion fell. They'll return to your planted base in ${Math.round(e.seconds)} seconds.`, 'error');
     else if (e.type === 'championBack' && e.owner === me) this.toast?.('Your champion is back.', 'ok');
-    else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree in force: ${DECREES[e.decree].name}.`, 'ok');
+    else if (e.type === 'decree' && e.owner === me) this.toast?.(`Decree chosen: ${DECREES[e.decree].name}.`, 'ok');
   }
 
   private publish(events: readonly SimEvent[]): void {
@@ -244,7 +244,7 @@ export class Game {
       if (e.type === 'eliminated' && e.player !== this.localPlayer && !this.world.over) {
         const p = this.world.players[e.player];
         const left = this.world.players.filter((q) => q.id !== this.localPlayer && !q.isNeutral && !q.eliminated).length;
-        if (p && left > 0) this.toast?.(`Out of the war: ${REALMS[p.realm].name}. ${left === 1 ? '1 enemy' : `${left} enemies`} left.`, 'ok');
+        if (p && left > 0) this.toast?.(`${REALMS[p.realm].name} ${p.realm === 'marsh' ? 'are' : 'is'} defeated. ${left === 1 ? '1 enemy' : `${left} enemies`} left.`, 'ok');
       }
     }
   }

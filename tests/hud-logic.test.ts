@@ -134,10 +134,10 @@ describe('upgrade info', () => {
     expect(upgradeInfo(game.world, base).reason).toMatch(/^Needs 200 feed and 150 iron\. You have 10 and/);
     game.world.players[0]!.feed = 5000;
     base.upgrading = true;
-    expect(upgradeInfo(game.world, base).reason).toBe('An upgrade is already under way.');
+    expect(upgradeInfo(game.world, base).reason).toBe('This base is already upgrading.');
     base.upgrading = false;
     base.tier = 4;
-    expect(upgradeInfo(game.world, base).reason).toBe('Already a Citadel.');
+    expect(upgradeInfo(game.world, base).reason).toBe('This base is fully upgraded.');
     base.tier = 1;
     base.state = 'idle';
     expect(upgradeInfo(game.world, base).reason).toBe('Plant the base first.');

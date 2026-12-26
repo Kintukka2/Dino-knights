@@ -9,7 +9,7 @@ import { createAi } from '../src/sim/ai';
 import { createSkirmish } from '../src/sim/scenario';
 import { DEFAULT_CONFIG } from '../src/app/config';
 import type { Entity, World } from '../src/sim/types';
-import { CHAPTERS, storyText } from '../src/campaign/story';
+import { AFTER, BEFORE, CHAPTERS, SECOND, storyText } from '../src/campaign/story';
 import { NO_RUN } from '../src/campaign/run';
 
 const units = (w: World, owner: number, defId?: string): Entity[] =>
@@ -46,18 +46,31 @@ describe('mission data', () => {
     expect(missionById('nope')).toBeUndefined();
   });
 
-  it('follows the voice rules: no exclamation marks or banned words', () => {
+  it('follows the voice rules in docs/VOICE.md', () => {
     const banned = /epic|legendary|ultimate|unleash|forge your destiny|dominate|immersive|revolutionary|next-gen|embark|utilize|commence|good luck|have fun/i;
-    for (const t of storyText()) {
-      expect(t, t).not.toMatch(/!/);
-      expect(t, t).not.toMatch(banned);
+    const stiff = /\b(?:do not|does not|did not|cannot|will not|would not|is not|are not|was not|I am|I will|I have|you are|we are|we will|they are|it is not|that is)\b/i;
+    const pronoun = /\b(?:he|she|him|his|hers?)\b/i;
+    const scenes = [...Object.values(BEFORE), ...Object.values(AFTER)];
+    const spoken = [
+      ...scenes.flatMap((s) => [...s.lines, ...(s.choice?.options.map((o) => o.reply) ?? [])]),
+      ...MISSIONS.flatMap((m) => [...(m.chatter ?? []).flatMap((c) => c.lines), { who: SECOND[m.realm], text: m.outro }]),
+    ];
+    // People: contractions (all but the Chancellor), short lines, at most one shout each.
+    for (const { who, text } of spoken) {
+      expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(25);
+      expect(text.match(/!/g)?.length ?? 0, text).toBeLessThanOrEqual(1);
+      if (who !== 'vane') expect(text, text).not.toMatch(stiff);
     }
-    for (const m of MISSIONS) {
-      const text = [...(m.chatter ?? []).flatMap((c) => c.lines.map((l) => l.text)), ...(m.triggers ?? []).map((x) => x.notice ?? ''), m.title, m.blurb, m.outro, ...m.intro, ...m.hints.map((h) => h.text), ...m.objectives.map((o) => o.text), ...(m.steps ?? []).map((x) => x.text)];
-      for (const t of text) {
-        expect(t, t).not.toMatch(/!/);
-        expect(t, t).not.toMatch(banned);
-      }
+    // The game: plain instruction, never shouting.
+    const told = [
+      ...CHAPTERS.flatMap((c) => [c.title, c.blurb]),
+      ...scenes.flatMap((s) => (s.choice ? [s.choice.question, ...s.choice.options.flatMap((o) => [o.label, o.effect])] : [])),
+      ...MISSIONS.flatMap((m) => [m.title, m.blurb, ...m.intro, ...m.hints.map((x) => x.text), ...m.objectives.map((o) => o.text), ...(m.steps ?? []).map((x) => x.text), ...(m.triggers ?? []).map((x) => x.notice ?? '')]),
+    ];
+    for (const x of told) expect(x, x).not.toMatch(/!/);
+    for (const x of [...told, ...spoken.map((l) => l.text), ...storyText()]) {
+      expect(x, x).not.toMatch(banned);
+      expect(x, x).not.toMatch(pronoun);
     }
   });
 

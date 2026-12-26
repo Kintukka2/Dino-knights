@@ -71,9 +71,9 @@ come within their aggro range, chase a short way, return home, and pay a bounty 
   neutrals and a rich start.
 - **Campaign.** Twelve missions in four chapters. Three stars each: win, win inside par, meet a bonus objective.
   1. Crown: First Roots (guided step by step), Hold the Line (five waves), The Long Road (walk the base home).
-  2. Horde: The Raid (capture), The Hunt (three camps against the clock), A Loud Night (a prison break with no base).
+  2. Horde: The Raid (capture), The Hunt (three camps against the clock), Jailbreak (a prison break with no base).
   3. Marsh: Three Wells (hold ground longer than the enemy), The Toll Road (stop pay wagons), Citadel War (a full war).
-  4. Together: Night of Horns (Horde, eight waves), The Paymaster (Crown, a boss and three camps), The Chancellor's Table
+  4. Together: Night of Horns (Horde, eight waves), The Paymaster (Crown, a boss and three camps), The Chancellor's Dam
      (the player picks the realm; the other two send reinforcements).
 - **Story.** Short scenes before and after each mission, and characters who talk during it. Four decisions change a later
   mission. A finished mission's scenes can be replayed from the campaign screen.

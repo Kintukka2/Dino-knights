@@ -31,7 +31,7 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
     return {
       title: who.name, body: who.line, hotkey: 'C',
       stats: [{ label: 'Level', value: `${c.level} of ${MAX_LEVEL}` }, ...(next ? [{ label: 'Experience', value: `${c.xp} / ${next}` }] : [])],
-      note: 'Gains experience from every enemy killed nearby. Comes back to a planted base after falling.',
+      note: 'Gains experience when enemies are killed nearby. Returns to your base after falling.',
     };
   });
 
@@ -42,7 +42,7 @@ export function createChampion({ game, services, sfx }: HudCtx): Component {
   const powers = POWERS.map((p, i) => {
     const sweep = h('span', { class: 'hud-pow__sweep' });
     const cd = h('span', { class: 'hud-pow__cd num' });
-    const lock = h('span', { class: 'hud-pow__lock' }, `Lv ${p.level}`);
+    const lock = h('span', { class: 'hud-pow__lock' }, `Level ${p.level}`);
     const b = h('button', { type: 'button', class: 'hud-pow', 'data-coach': `power-${p.id}`, 'aria-label': `${p.name} (${p.hotkey})` }, iconSpan(p.id), sweep, cd, lock, h('span', { class: 'hud-pow__name' }, p.name), h('span', { class: 'hud-pow__key' }, kbd(p.hotkey)));
     b.addEventListener('mouseenter', () => sfx('hover'));
     b.addEventListener('click', () => {

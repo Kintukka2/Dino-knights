@@ -12,7 +12,7 @@ export function createObjectives({ game, sfx }: HudCtx): Component {
   noteX.addEventListener('click', () => {
     if (game.guide) {
       game.skipGuide();
-      game.toast?.('Guide closed. Settings can turn tips off for good.', 'info');
+      game.toast?.('Tips closed. You can turn them off for good in Settings.', 'info');
     }
     dismissed = game.hint;
     note.hidden = true;

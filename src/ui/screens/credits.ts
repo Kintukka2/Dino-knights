@@ -56,19 +56,19 @@ const SECTIONS: Section[] = [
   {
     title: 'Sound',
     icon: 'volume',
-    intro: 'Sound is procedural, synthesized in your browser as the game runs. There are no recorded samples to license.',
+    intro: 'The music and most effects are generated in your browser while you play.',
     entries: [],
-    removable: 'Some sounds rendered with earshot (Leonxlnx/earshot).',
+    removable: 'Some effects also use sound files rendered with earshot (Leonxlnx/earshot).',
   },
   {
     title: 'Design inspiration',
     icon: 'sliders',
-    intro: 'Patterns only. No code was copied from these projects.',
+    intro: 'These projects inspired the interface. No code was copied from them.',
     entries: [
-      { name: 'shadcn/ui', licence: 'Token-first theming and composable parts' },
-      { name: 'Magic UI', licence: 'The border-beam shimmer idea' },
-      { name: 'ComfyUI and AUTOMATIC1111 web UI', licence: 'Dense tool-panel layout' },
-      { name: 'Ant Design', licence: 'Table and form conventions' },
+      { name: 'shadcn/ui', licence: 'Design tokens and reusable components' },
+      { name: 'Magic UI', licence: 'Shimmering border effect' },
+      { name: 'ComfyUI and AUTOMATIC1111 web UI', licence: 'Compact tool panels' },
+      { name: 'Ant Design', licence: 'Table and form layouts' },
     ],
   },
 ];
@@ -98,7 +98,7 @@ export function createCreditsScreen(ctx: ScreenContext): ScreenInstance {
     ),
   );
   const { el } = screenFrame(
-    { title: 'Credits', subtitle: 'What this game stands on, and under which licence.', ctx, class: 'dk-credits' },
+    { title: 'Credits', subtitle: 'The people and tools behind the game, and their licenses.', ctx, class: 'dk-credits' },
     h('div', { class: 'dk-credits__inner' }, ...blocks),
   );
   return { el, onShow: () => focusFirst(el, '.dk-btn') };

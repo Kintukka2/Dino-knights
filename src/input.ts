@@ -85,7 +85,7 @@ export function attachInput(game: Game, view: GameRenderer, opts: InputOptions =
     const bold = units.filter((e) => !quiet.includes(e));
     if (bold.length > 0) game.issue({ type: 'attackMove', player, ids: bold.map((e) => e.id), x, y });
     if (quiet.length > 0) game.issue({ type: 'move', player, ids: quiet.map((e) => e.id), x, y });
-    if (again) game.toast?.('Running. They will not stop to fight.', 'info');
+    if (again) game.toast?.('Your units are running and won\'t stop to fight.', 'info');
   };
 
   /** Right-click context order. */

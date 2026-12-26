@@ -147,7 +147,7 @@ async function run(browser, name, viewport) {
   await step('the first mission starts and words its hint for touch', async () => {
     await page.evaluate(() => window.__dkHooks.startMission('first-roots'));
     // The opening scene: the chapter card, then every line, by tapping alone.
-    await btn('Begin').tap();
+    await btn('Begin chapter').tap();
     await page.waitForTimeout(500);
     const q = await page.locator('.dk-story__box').boundingBox();
     ok(q.x >= 0 && q.x + q.width <= viewport.width && q.y >= 0 && q.y + q.height <= viewport.height, 'dialogue off screen');

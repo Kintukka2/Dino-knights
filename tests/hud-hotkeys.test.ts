@@ -170,7 +170,7 @@ describe('hotkeys: base commands', () => {
     const base = plant(t.game);
     base.queue.push({ defId: 'flanker', remaining: 50, total: 100 });
     t.key('k');
-    expect(t.errors).toEqual(['Cancel production before packing up.']);
+    expect(t.errors).toEqual(['Finish or cancel the units in training before you pack up.']);
   });
   it('P, K, U, Y fall through when no carrier is selected', () => {
     const t = setup();

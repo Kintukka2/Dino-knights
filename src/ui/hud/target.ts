@@ -33,7 +33,7 @@ export function createTarget({ game, services }: HudCtx): Component {
         const who = p?.isNeutral ? 'Mercenary ' : '';
         setText(name, def.isChampion ? `${CHAMPIONS[realm].name}, level ${e.rank + 1}` : isBase(e) ? `Enemy ${tierName(e.tier)}` : `${who}${def.name}`);
         const best = beatenBy(def);
-        setText(tip, isBase(e) ? `Bring ${best.slice(0, 2).join(' or ')}, or capture it with Shade Agents.` : best.length ? `Beat it with ${best.join(', ')}.` : 'Nothing beats it cheaply. Bring more.');
+        setText(tip, isBase(e) ? `Bring ${best.slice(0, 2).join(' or ')}, or capture it with Shade Agents.` : best.length ? `Beat it with ${best.join(', ')}.` : 'No unit is strong against it. Attack with a bigger army.');
         pic.replaceChildren(img((isBase(e) ? services.tierSpriteFor?.(realm, e.tier) : null) ?? services.spriteFor(e.defId, realm), 'hud-img'));
       }
       setHp(hp.fill, e.hp / e.maxHp);

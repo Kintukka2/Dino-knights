@@ -10,7 +10,7 @@ import { audio } from './audio';
 import { isUnlocked, loadProgress, nextMission, quickDifficulty, recordGame, runOf, saveProgress, starTotal, starsLeft, togglePerk, type Progress } from './app/progress';
 import { SIEGE_STEPS, SKIRMISH_STEPS } from './campaign/advice';
 import { CHALLENGES, PERKS } from './campaign/run';
-import { AFTER, BEFORE, CHAPTERS, chapterOf, type Scene, type Speaker } from './campaign/story';
+import { AFTER, BEFORE, CHAPTERS, SECOND, chapterOf, type Scene, type Speaker } from './campaign/story';
 import { MISSIONS, missionById } from './campaign/missions';
 import type { Mission } from './campaign/types';
 import artIndexJson from './data/artIndex.json';
@@ -195,7 +195,7 @@ async function startGame(opts: StartOptions): Promise<void> {
   shell.show('none');
   shell.hideGameOver();
   shell.hidePause();
-  setLoading('Preparing the field');
+  setLoading('Loading the battle');
   audio.unlock();
   const game = new Game({
     config: opts.fromConfig ?? opts.config,
@@ -331,7 +331,7 @@ function onGameOver(game: Game, summary: GameSummary): void {
     if (session !== s) return;
     if (won && mission && !game.isReplay) {
       const after = AFTER[mission.id];
-      const scene: Scene = { lines: [{ who: 'pell', text: mission.outro }, ...(after?.lines ?? [])], choice: after?.choice };
+      const scene: Scene = { lines: [{ who: SECOND[mission.realm], text: mission.outro }, ...(after?.lines ?? [])], choice: after?.choice };
       playScene(mission, scene, false, () => shell.showGameOver(summary, extra));
     } else {
       shell.showGameOver(summary, extra);
@@ -360,7 +360,7 @@ const hooks: AppHooks = {
     const mission = missionById(id);
     if (!mission) return;
     const strip = (s: Scene | undefined): Scene => ({ lines: s?.lines ?? [] });
-    playScene(mission, strip(BEFORE[id]), true, () => playScene(mission, { lines: [{ who: 'pell', text: mission.outro }, ...strip(AFTER[id]).lines] }, false, () => undefined));
+    playScene(mission, strip(BEFORE[id]), true, () => playScene(mission, { lines: [{ who: SECOND[mission.realm], text: mission.outro }, ...strip(AFTER[id]).lines] }, false, () => undefined));
   },
   setChallenge: (challenge) => setProgress({ ...progress, challenge }),
   togglePerk: (id) => setProgress(togglePerk(progress, id)),
@@ -474,6 +474,6 @@ main().catch((err) => {
   setLoading(null);
   const pre = document.createElement('pre');
   pre.style.cssText = 'color:#f0b0a0;padding:16px;white-space:pre-wrap;position:fixed;inset:0;background:#0e0b07;z-index:200';
-  pre.textContent = `Dino Knights could not start.\n\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`;
+  pre.textContent = `Dino Knights couldn't start. Reload the page to try again.\n\nError details:\n${err instanceof Error ? (err.stack ?? err.message) : String(err)}`;
   document.body.append(pre);
 });

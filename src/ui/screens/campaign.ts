@@ -7,7 +7,7 @@ import { focusFirst, realmMark, screenFrame, starRow } from './common';
 import type { MissionInfo, ScreenContext, ScreenInstance } from './types';
 
 function missionCard(m: MissionInfo, index: number, ctx: ScreenContext): HTMLElement {
-  const status = m.completed ? starRow(m.stars) : m.locked ? Badge('Locked', 'neutral', 'lock') : Badge('Next', 'brass');
+  const status = m.completed ? starRow(m.stars) : m.locked ? Badge('Locked', 'neutral', 'lock') : Badge('Next mission', 'brass');
   const portrait = m.art ?? ctx.services.portraitFor('tyrant_rider', m.realm);
   const start = Button({
     label: m.completed ? 'Play again' : 'Start mission',
@@ -22,12 +22,12 @@ function missionCard(m: MissionInfo, index: number, ctx: ScreenContext): HTMLEle
       'div',
       { class: 'dk-mission__body' },
       h('div', { class: 'dk-mission__top' }, h('h3', { class: 'dk-mission__title' }, m.title), status),
-      h('p', { class: 'dk-mission__blurb' }, m.locked ? 'Finish the mission before this one to open it.' : m.blurb),
+      h('p', { class: 'dk-mission__blurb' }, m.locked ? 'Complete the previous mission to unlock.' : m.blurb),
       m.locked ? null : h('ul', { class: 'dk-objectives' }, ...m.objectives.map((o) => h('li', null, h('span', { class: 'dk-objectives__tick' }, iconEl(m.completed ? 'check' : 'target')), o))),
-      m.locked ? null : h('p', { class: 'dk-mission__par' }, `Time star: ${m.par} minutes.`),
+      m.locked ? null : h('p', { class: 'dk-mission__par' }, `Finish in ${m.par} minutes for a bonus star.`),
       m.locked
         ? null
-        : h('div', { class: 'dk-mission__foot' }, start, m.completed ? Button({ label: 'Story', icon: 'book', variant: 'ghost', onClick: () => ctx.hooks.playStory(m.id) }) : null),
+        : h('div', { class: 'dk-mission__foot' }, start, m.completed ? Button({ label: 'Replay story', icon: 'book', variant: 'ghost', onClick: () => ctx.hooks.playStory(m.id) }) : null),
     ),
   );
 }
@@ -38,7 +38,7 @@ function openWarChest(ctx: ScreenContext, onChange: () => void): void {
   const list = h('div', { class: 'dk-chest' });
   const build = (focus?: string): void => {
     const c = ctx.services.campaign;
-    left.replaceChildren(h('b', { class: 'num' }, String(c.starsLeft)), ` of ${c.stars} stars left to spend. Hand an upgrade back at any time for its full price.`);
+    left.replaceChildren(h('b', { class: 'num' }, String(c.starsLeft)), ` of ${c.stars} stars left to spend. You can refund upgrades at any time.`);
     list.replaceChildren(
       ...c.perks.map((p) => {
         const short = !p.owned && p.cost > c.starsLeft;
@@ -56,7 +56,7 @@ function openWarChest(ctx: ScreenContext, onChange: () => void): void {
           },
           h('span', { class: 'dk-perk__top' }, h('b', null, p.name), h('span', { class: 'dk-perk__cost num' }, p.owned ? iconEl('check') : null, `${p.cost} \u2605`)),
           h('span', { class: 'dk-perk__desc' }, p.desc),
-          h('span', { class: 'dk-perk__state' }, inputCopy(p.owned ? 'In use. Click to hand back.' : short ? `Needs ${p.cost - c.starsLeft} more ${p.cost - c.starsLeft === 1 ? 'star' : 'stars'}.` : 'Click to buy.')),
+          h('span', { class: 'dk-perk__state' }, inputCopy(p.owned ? 'Owned. Click to refund.' : short ? `Needs ${p.cost - c.starsLeft} more ${p.cost - c.starsLeft === 1 ? 'star' : 'stars'}.` : 'Click to buy.')),
         );
         if (short) b.setAttribute('aria-disabled', 'true');
         return b;
@@ -65,7 +65,7 @@ function openWarChest(ctx: ScreenContext, onChange: () => void): void {
     if (focus) list.querySelector<HTMLElement>(`[data-perk="${focus}"]`)?.focus();
   };
   build();
-  Modal({ title: 'War chest', wide: true, body: h('div', null, left, list, h('p', { class: 'dk-chest__note' }, 'Upgrades apply from the second mission on. The first is a lesson and stays as it is.')) });
+  Modal({ title: 'War chest', wide: true, body: h('div', null, left, list, h('p', { class: 'dk-chest__note' }, 'Upgrades work in every mission except the first.')) });
 }
 
 export function createCampaignScreen(ctx: ScreenContext): ScreenInstance {
@@ -85,14 +85,17 @@ export function createCampaignScreen(ctx: ScreenContext): ScreenInstance {
     );
     bar.replaceChildren(
       h('div', { class: 'dk-campbar__diff' }, seg.el, note),
-      Button({ label: c.starsLeft > 0 ? `War chest: ${c.starsLeft} to spend` : 'War chest', icon: 'award', variant: c.starsLeft >= 2 ? 'primary' : 'secondary', onClick: () => openWarChest(ctx, buildBar) }),
+      h('div', { class: 'dk-campbar__chest' },
+        c.starsLeft > 0 ? h('p', { class: 'dk-campbar__stars' }, `${c.starsLeft} ${c.starsLeft === 1 ? 'star' : 'stars'} to spend`) : null,
+        Button({ label: 'Open war chest', icon: 'award', variant: c.starsLeft >= 2 ? 'primary' : 'secondary', onClick: () => openWarChest(ctx, buildBar) }),
+      ),
     );
   };
   const build = (): void => {
     const ms = ctx.services.missions;
     buildBar();
     if (ms.length === 0) {
-      list.replaceChildren(h('p', { class: 'dk-empty' }, 'No missions are installed. Quick battle is still available from the main menu.'));
+      list.replaceChildren(h('p', { class: 'dk-empty' }, 'The missions didn\'t load. Reload the page, or play a quick battle from the main menu.'));
       return;
     }
     list.replaceChildren(
@@ -113,7 +116,7 @@ export function createCampaignScreen(ctx: ScreenContext): ScreenInstance {
       }),
     );
   };
-  const { el } = screenFrame({ title: 'Campaign', subtitle: 'One dry year, three realms, and one very well paid Chancellor.', ctx, class: 'dk-campaign' }, bar, list);
+  const { el } = screenFrame({ title: 'Campaign', subtitle: 'Three rival realms fight over the last water in a drought.', ctx, class: 'dk-campaign' }, bar, list);
   build();
   return {
     el,

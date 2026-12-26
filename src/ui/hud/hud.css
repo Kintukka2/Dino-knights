@@ -361,7 +361,7 @@
 .hud-pow__key { position: absolute; left: 2px; top: 2px; }
 .hud-pow__sweep { position: absolute; left: 0; right: 0; bottom: 0; background: #000000a8; }
 .hud-pow__cd { position: absolute; inset: 0 0 12px; display: grid; place-items: center; font: 500 18px/1 var(--font-mono); color: var(--ink); text-shadow: 0 1px 2px #000; }
-.hud-pow__lock { display: none; position: absolute; right: 3px; top: 4px; font: 500 11px/1 var(--font-mono); color: var(--ink-dim); }
+.hud-pow__lock { display: none; position: absolute; left: 0; right: 0; top: 4px; text-align: center; white-space: nowrap; font: 500 12px/1 var(--font-body); color: var(--ink-dim); }
 .hud-pow.is-locked { cursor: not-allowed; }
 .hud-pow.is-locked .dk-icon, .hud-pow.is-locked .hud-pow__name { opacity: 0.4; }
 .hud-pow.is-locked .hud-pow__lock { display: block; }

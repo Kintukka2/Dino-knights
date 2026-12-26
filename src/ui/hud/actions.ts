@@ -32,7 +32,7 @@ export function doTrain(game: Game, bases: readonly Entity[], defId: string, shi
   const base = pickTrainBase(w, bases, defId);
   if (!base) {
     const top = bases.reduce((a, b) => (b.tier > a.tier ? b : a), bases[0] as Entity);
-    return { enabled: false, reason: canTrain(w, top.id, defId).reason ?? 'Cannot train that now.' };
+    return { enabled: false, reason: canTrain(w, top.id, defId).reason ?? "That unit can't be trained right now." };
   }
   const def = UNITS[defId];
   const p = w.players[base.owner];
@@ -71,28 +71,28 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
       showChip(game, 'Move: right-click the map or the minimap.');
       return { enabled: true };
     case 'capture':
-      showChip(game, 'Capture: right-click an enemy planted base.');
+      showChip(game, 'Capture: right-click a planted enemy base.');
       return { enabled: true };
     case 'attackMove': {
-      if (!sub || !sub.entities.some((e) => UNITS[e.defId]?.attack)) return { enabled: false, reason: 'None of those can attack.' };
+      if (!sub || !sub.entities.some((e) => UNITS[e.defId]?.attack)) return { enabled: false, reason: 'Nothing selected can attack. Select units that can fight.' };
       toggleMode(game, 'attackMove');
       return { enabled: true };
     }
     case 'stop': {
       const ids = idsOf(game.selectedEntities().filter((e) => !isBase(e)));
-      if (ids.length === 0) return { enabled: false, reason: 'Nothing is free to stop.' };
+      if (ids.length === 0) return { enabled: false, reason: 'Select some units to stop.' };
       game.issue({ type: 'stop', player: me, ids });
       return { enabled: true };
     }
     case 'plant': {
       const cs = selectedCarriers(game, false);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a Siege Corps that is not planted.' };
+      if (cs.length === 0) return { enabled: false, reason: "Select a Siege Corps that isn't planted." };
       for (const c of cs) game.issue({ type: 'plant', player: me, id: c.id });
       return { enabled: true };
     }
     case 'unplant': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
       const ok = cs.filter((c) => packUpInfo(c).enabled);
       if (ok.length === 0) return packUpInfo(cs[0] as Entity);
       for (const c of ok) game.issue({ type: 'unplant', player: me, id: c.id });
@@ -100,7 +100,7 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
     }
     case 'upgrade': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
       const pick = cs.find((c) => upgradeInfo(game.world, c).enabled);
       if (!pick) return upgradeInfo(game.world, cs[0] as Entity);
       game.issue({ type: 'upgrade', player: me, id: pick.id });
@@ -108,12 +108,12 @@ export function doAction(game: Game, action: ActionId, sub: Subgroup | null, opt
     }
     case 'rally': {
       const cs = selectedCarriers(game, true);
-      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base.' };
+      if (cs.length === 0) return { enabled: false, reason: 'Select a planted base first.' };
       toggleMode(game, 'rally');
       return { enabled: true };
     }
     case 'train': {
-      if (!sub || sub.kind !== 'base' || !opts.defId) return { enabled: false, reason: 'Select a planted base.' };
+      if (!sub || sub.kind !== 'base' || !opts.defId) return { enabled: false, reason: 'Select a planted base first.' };
       return doTrain(game, sub.entities, opts.defId, opts.shift === true);
     }
     default:

@@ -18,24 +18,24 @@ export interface HotkeyRow {
 /** The user-facing contract. The Help screen renders this table. */
 export const HOTKEY_TABLE: readonly HotkeyRow[] = [
   { keys: '0', action: 'Select your whole army' },
-  { keys: 'C', action: 'Select your champion', note: 'Press twice to centre the camera.' },
+  { keys: 'C', action: 'Select your champion', note: 'Press twice to center the camera.' },
   { keys: 'Q W E', action: 'Champion powers: Stomp, Banner, Roar', note: 'While no base is selected.' },
-  { keys: 'A', action: 'Attack-move', note: 'Units selected. Click the map; Esc cancels.' },
+  { keys: 'A', action: 'Attack-move', note: 'Units selected. Click the map. Esc cancels.' },
   { keys: 'S', action: 'Stop', note: 'Units selected.' },
   { keys: 'P', action: 'Plant base', note: 'Siege Corps selected.' },
   { keys: 'K', action: 'Pack up', note: 'Planted base selected.' },
   { keys: 'U', action: 'Upgrade base', note: 'Planted base selected.' },
   { keys: 'Y', action: 'Set rally point', note: 'Planted base selected. Click the map.' },
-  { keys: 'Q W E R T / A S D F G', action: 'Train', note: 'Planted base selected. Shift queues five.' },
-  { keys: 'Tab', action: 'Cycle unit type in the selection', note: 'Shift+Tab goes back.' },
+  { keys: 'Q W E R T / A S D F G', action: 'Train', note: 'Planted base selected. Hold Shift to queue up to five.' },
+  { keys: 'Tab', action: 'Switch between the unit types you\'ve selected', note: 'Shift+Tab goes back.' },
   { keys: 'Esc', action: 'Cancel a command, then deselect' },
   { keys: 'H', action: 'Jump to your next base' },
   { keys: 'Space', action: 'Jump to the last alert' },
   { keys: 'Ctrl+1..9', action: 'Set a control group' },
-  { keys: '1..9', action: 'Select a control group', note: 'Press twice to centre the camera on it.' },
+  { keys: '1..9', action: 'Select a control group', note: 'Press twice to center the camera on it.' },
   { keys: 'B', action: 'Pause and resume', note: 'You can still give orders while paused.' },
   { keys: '+ / -', action: 'Game speed up / down' },
-  { keys: 'Arrow keys', action: 'Pan the camera', note: 'Also edge scroll, middle-drag and the minimap.' },
+  { keys: 'Arrow keys', action: 'Pan the camera', note: 'You can also use the screen edge, middle-drag or the minimap.' },
 ];
 
 export interface HotkeyCtx {

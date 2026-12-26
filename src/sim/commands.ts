@@ -40,7 +40,7 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
     .map((id) => owned(world, cmd.player, id))
     .filter((e): e is Entity => e !== null && movable(e))
     .sort((a, b) => a.id - b.id);
-  if (units.length === 0) return { ok: false, reason: 'None of those can move right now.' };
+  if (units.length === 0) return { ok: false, reason: 'Nothing selected can move. A planted base has to pack up first.' };
   const maxX = world.map.width * MT - 1;
   const maxY = world.map.height * MT - 1;
   units.forEach((e, i) => {
@@ -60,8 +60,8 @@ function issueMove(world: World, cmd: Extract<Command, { type: 'move' | 'attackM
 
 export function applyCommand(world: World, cmd: Command): CommandResult {
   const p = world.players[cmd.player];
-  if (!p || p.eliminated) return { ok: false, reason: 'Unknown player.' };
-  if (world.over) return { ok: false, reason: 'The game is over.' };
+  if (!p || p.eliminated) return { ok: false, reason: "You're not in this battle." };
+  if (world.over) return { ok: false, reason: 'The battle is over.' };
   switch (cmd.type) {
     case 'move':
     case 'attackMove':
@@ -78,14 +78,14 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     }
     case 'attack': {
       const target = world.entities.get(cmd.target);
-      if (!target || target.owner === cmd.player) return { ok: false, reason: 'Pick an enemy to attack.' };
+      if (!target || target.owner === cmd.player) return { ok: false, reason: 'Choose an enemy to attack.' };
       const attackers = cmd.ids
         .map((id) => owned(world, cmd.player, id))
         .filter((e): e is Entity => e !== null && movable(e) && canTarget(e, target) && unitDef(e).attack !== null)
         .sort((a, b) => a.id - b.id);
       if (attackers.length === 0) {
         const air = unitDef(target).layer === 'air';
-        return { ok: false, reason: air ? 'None of those can hit flyers.' : 'None of those can attack.' };
+        return { ok: false, reason: air ? 'Nothing selected can hit flyers. Use Marsh Rangers, Skybacks or your champion.' : 'Nothing selected can attack. Select units that can fight.' };
       }
       for (const e of attackers) {
         e.order = { type: 'attack', target: target.id };
@@ -100,8 +100,8 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
         .map((id) => owned(world, cmd.player, id))
         .filter((e): e is Entity => e !== null && e.defId === 'shade_agent' && movable(e))
         .sort((a, b) => a.id - b.id);
-      if (agents.length === 0) return { ok: false, reason: 'Only Shade Agents can capture.' };
-      if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Capture needs an enemy planted base.' };
+      if (agents.length === 0) return { ok: false, reason: 'Only Shade Agents can capture a base. Select some first.' };
+      if (!validCaptureTarget(world, agents[0] as Entity, target)) return { ok: false, reason: 'Choose a planted enemy base to capture.' };
       for (const e of agents) {
         e.order = { type: 'capture', target: (target as Entity).id };
         e.target = 0;
@@ -112,17 +112,17 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'plant': {
       const e = owned(world, cmd.player, cmd.id);
       if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a Siege Corps can plant.' };
-      if (!movable(e)) return { ok: false, reason: 'It is already planted.' };
+      if (!movable(e)) return { ok: false, reason: e.state === 'planted' ? 'This Siege Corps is already planted.' : 'Wait for this Siege Corps to finish planting or packing up.' };
       const tx = Math.floor(e.x / MT);
       const ty = Math.floor(e.y / MT);
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-          if (terrainAt(world.map, tx + dx, ty + dy) !== GRASS) return { ok: false, reason: "Can't plant here: the ground is not open grass." };
+          if (terrainAt(world.map, tx + dx, ty + dy) !== GRASS) return { ok: false, reason: "Can't plant here. Move to a wider patch of open grass." };
         }
       }
       for (const o of world.entities.values()) {
         if (o.id !== e.id && unitDef(o).isCarrier && (o.state === 'planted' || o.state === 'planting') && distMT(o, e) < BASE_SPACING * MT) {
-          return { ok: false, reason: `Too close to another base. Keep ${BASE_SPACING} tiles apart.` };
+          return { ok: false, reason: `Too close to another base. Move at least ${BASE_SPACING} tiles away from it.` };
         }
       }
       clearOrders(e);
@@ -136,9 +136,9 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'unplant': {
       const e = owned(world, cmd.player, cmd.id);
       if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a Siege Corps can pack up.' };
-      if (e.state !== 'planted') return { ok: false, reason: 'It is not planted.' };
-      if (e.upgrading) return { ok: false, reason: 'Wait for the upgrade to finish.' };
-      if (e.queue.length > 0) return { ok: false, reason: 'Cancel production before packing up.' };
+      if (e.state !== 'planted') return { ok: false, reason: "This Siege Corps isn't planted." };
+      if (e.upgrading) return { ok: false, reason: 'Wait for the upgrade to finish before you pack up.' };
+      if (e.queue.length > 0) return { ok: false, reason: 'Finish or cancel the units in training before you pack up.' };
       e.state = 'unplanting';
       e.timer = 60;
       world.events.push({ type: 'unplantStart', id: e.id, owner: e.owner, x: e.x / MT, y: e.y / MT });
@@ -148,9 +148,9 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
       const e = owned(world, cmd.player, cmd.id);
       if (!e || !unitDef(e).isCarrier) return { ok: false, reason: 'Only a base can upgrade.' };
       if (e.state !== 'planted') return { ok: false, reason: 'Plant the base first.' };
-      if (e.upgrading) return { ok: false, reason: 'An upgrade is already under way.' };
+      if (e.upgrading) return { ok: false, reason: 'This base is already upgrading.' };
       const next = BASE_TIERS[e.tier];
-      if (!next || !next.upgradeCost) return { ok: false, reason: 'Already a Citadel.' };
+      if (!next || !next.upgradeCost) return { ok: false, reason: 'This base is fully upgraded.' };
       if (!canAfford(p, next.upgradeCost)) {
         return { ok: false, reason: `Needs ${next.upgradeCost.feed} feed and ${next.upgradeCost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
       }
@@ -163,7 +163,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     }
     case 'train': {
       const base = owned(world, cmd.player, cmd.baseId);
-      if (!base) return { ok: false, reason: 'That is not your base.' };
+      if (!base) return { ok: false, reason: 'You can only train units at your own base.' };
       const check = canTrain(world, base.id, cmd.defId);
       if (!check.ok) return check;
       const cost = trainCost(world, cmd.player, cmd.defId);
@@ -177,7 +177,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     case 'cancelTrain': {
       const base = owned(world, cmd.player, cmd.baseId);
       const item = base?.queue[cmd.index];
-      if (!base || !item) return { ok: false, reason: 'Nothing to cancel.' };
+      if (!base || !item) return { ok: false, reason: 'That unit is no longer in the queue.' };
       const cost = trainCost(world, cmd.player, item.defId);
       p.feed += cost.feed;
       p.iron += cost.iron;
@@ -186,7 +186,7 @@ export function applyCommand(world: World, cmd: Command): CommandResult {
     }
     case 'rally': {
       const base = owned(world, cmd.player, cmd.baseId);
-      if (!base || !unitDef(base).isCarrier) return { ok: false, reason: 'Only a base has a rally point.' };
+      if (!base || !unitDef(base).isCarrier) return { ok: false, reason: 'Only a base can have a rally point.' };
       base.rally = { x: Math.max(0, Math.min(world.map.width * MT - 1, cmd.x)), y: Math.max(0, Math.min(world.map.height * MT - 1, cmd.y)) };
       world.events.push({ type: 'command', owner: cmd.player, kind: 'rally', x: cmd.x / MT, y: cmd.y / MT, ids: [base.id] });
       return { ok: true };

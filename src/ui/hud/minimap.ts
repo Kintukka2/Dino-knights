@@ -38,7 +38,7 @@ function rgbOf(color: string): [number, number, number] {
 const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
 
 export function createMinimap({ game, services, sfx }: HudCtx): Component {
-  const canvas = h('canvas', { class: 'hud-mm__cv', width: SIZE, height: SIZE, 'aria-label': 'Minimap. Click to move the camera, right-click to order selected units.', role: 'img' });
+  const canvas = h('canvas', { class: 'hud-mm__cv', width: SIZE, height: SIZE, 'aria-label': 'Minimap. Click to move the camera, right-click to send selected units.', role: 'img' });
   const el = h('div', { class: 'hud-panel hud-panel--realm hud-mm' }, canvas);
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
 

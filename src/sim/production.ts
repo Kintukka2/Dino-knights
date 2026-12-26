@@ -60,17 +60,17 @@ const tierName = (t: number): string => BASE_TIERS[t - 1]?.name ?? `tier ${t}`;
 export function canTrain(world: World, baseId: number, defId: string): CommandResult {
   const base = world.entities.get(baseId);
   const def: UnitDef | undefined = UNITS[defId];
-  if (!base || !def || def.isChampion || !unitDef(base).isCarrier) return { ok: false, reason: 'That is not a base.' };
+  if (!base || !def || def.isChampion || !unitDef(base).isCarrier) return { ok: false, reason: 'Only a base can train units.' };
   if (base.state !== 'planted') return { ok: false, reason: 'Plant the base first.' };
   if (def.minTier > base.tier) return { ok: false, reason: `${def.name} needs a ${tierName(def.minTier)}.` };
-  if (base.queue.length >= QUEUE_LIMIT) return { ok: false, reason: `The queue is full (${QUEUE_LIMIT}).` };
+  if (base.queue.length >= QUEUE_LIMIT) return { ok: false, reason: `The queue is full (${QUEUE_LIMIT}). Wait for a unit to finish, or cancel one.` };
   const p = player(world, base.owner);
   if (def.isCarrier && carriersOf(world, base.owner).length + base.queue.filter((q) => q.defId === def.id).length >= MAX_CARRIERS) {
-    return { ok: false, reason: `You can field at most ${MAX_CARRIERS} Siege Corps.` };
+    return { ok: false, reason: `You already have ${MAX_CARRIERS} Siege Corps, counting any in training. That's the limit.` };
   }
   const used = popUsed(world, base.owner);
   const cap = popCapOf(world, base.owner);
-  if (used + def.pop > cap) return { ok: false, reason: `Population is full (${used}/${cap}). Upgrade a base or plant another.` };
+  if (used + def.pop > cap) return { ok: false, reason: `Population is full (${used}/${cap}). ${cap >= MAX_POP ? 'This is the highest limit.' : 'Upgrade a base or plant another.'}` };
   const cost = trainCost(world, base.owner, defId);
   if (!canAfford(p, cost)) return { ok: false, reason: `Needs ${cost.feed} feed and ${cost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
   return { ok: true };

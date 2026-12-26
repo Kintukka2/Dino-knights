@@ -75,7 +75,7 @@ describe('free-for-all', () => {
     kill(g.world, 1);
     tick(g);
     expect(g.summary).toBeNull();
-    expect(said).toContain('Out of the war: The Horde. 1 enemy left.');
+    expect(said).toContain('The Horde is defeated. 1 enemy left.');
     kill(g.world, 2);
     tick(g);
     expect(g.summary?.outcome).toBe('victory');

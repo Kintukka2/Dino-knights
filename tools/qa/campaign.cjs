@@ -119,7 +119,7 @@ const log = (...a) => console.log(...a);
   });
   await step('a lost mission offers Easy and starts it', async () => {
     await page.evaluate(() => window.__dk.game.issue({ type: 'resign', player: 0 }));
-    await page.waitForSelector('text=/defeat/i', { timeout: 15000 });
+    await page.waitForSelector('.dk-over__outcome:text("Defeat")', { timeout: 15000 });
     await page.waitForTimeout(900);
     await shot('29-defeat');
     await page.getByRole('button', { name: /try on easy/i }).click();

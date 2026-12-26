@@ -23,8 +23,8 @@ export const ROAR = { seconds: 2.5 } as const;
 
 export const POWERS: PowerDef[] = [
   { id: 'stomp', name: 'Stomp', hotkey: 'Q', level: 1, cooldown: 18, radius: 3.2, desc: 'Damages every enemy within 3 tiles of the champion.' },
-  { id: 'banner', name: 'Banner', hotkey: 'W', level: 2, cooldown: 40, radius: 6, desc: 'Allies within 6 tiles heal 25% and hit 30% harder and run 30% faster for 8 seconds.' },
-  { id: 'roar', name: 'Roar', hotkey: 'E', level: 3, cooldown: 32, radius: 4.5, desc: 'Enemies within 4 tiles freeze for 2.5 seconds. Bases are not impressed.' },
+  { id: 'banner', name: 'Banner', hotkey: 'W', level: 2, cooldown: 40, radius: 6, desc: 'Heals allies within 6 tiles by 25%. They deal 30% more damage and move 30% faster for 8 seconds.' },
+  { id: 'roar', name: 'Roar', hotkey: 'E', level: 3, cooldown: 32, radius: 4.5, desc: 'Freezes enemies within 4 tiles for 2.5 seconds. Doesn\'t work on bases.' },
 ];
 
 /** Total experience needed to reach level index + 1. A kill near the champion is worth a tenth of the victim's cost. */
@@ -37,9 +37,9 @@ export const XP_RADIUS = 9;
 export const RESPAWN = { base: 25, perLevel: 5 } as const;
 
 export const CHAMPIONS: Record<Realm, { name: string; title: string; line: string }> = {
-  crown: { name: 'Marshal Rook', title: 'Marshal of the Crown', line: 'Has held every wall it was given, and returned most of them.' },
-  horde: { name: 'Warchief Ash', title: 'Warchief of the Horde', line: 'Does not knock.' },
-  marsh: { name: 'Reeve Thorn', title: 'Reeve of the Marsh', line: 'Knows where the ground is soft. You will find out.' },
+  crown: { name: 'Marshal Rook', title: 'Marshal of the Crown', line: 'Loyal, stubborn and hard to kill.' },
+  horde: { name: 'Warchief Ash', title: 'Warchief of the Horde', line: 'Quick to anger and first into every fight.' },
+  marsh: { name: 'Reeve Thorn', title: 'Reeve of the Marsh', line: 'Patient and clever. Knows every path through the swamp.' },
 };
 
 /** Kills an ordinary unit needs for each veteran rank, and what a rank gives. */

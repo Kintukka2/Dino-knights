@@ -39,9 +39,9 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
   const volumes = (['master', 'sfx', 'music', 'ambient'] as const).map((k) => [k, vol(k, { master: 'Master', sfx: 'Effects', music: 'Music', ambient: 'Ambience' }[k])] as const);
 
   const edge = Toggle({ label: 'Edge scrolling', hint: 'Move the mouse to a screen edge to pan.', checked: s.edgeScroll, onChange: (v) => settings.set({ edgeScroll: v }) });
-  const fps = Toggle({ label: 'Show frame rate', hint: 'A small counter in the top corner during play.', checked: s.showFps, onChange: (v) => settings.set({ showFps: v }) });
+  const fps = Toggle({ label: 'Show frame rate', hint: 'Show a small counter in the top corner during battles.', checked: s.showFps, onChange: (v) => settings.set({ showFps: v }) });
   const tips = Toggle({ label: 'Show tips', hint: 'Step-by-step advice in battles and Last Stand.', checked: s.showTips, onChange: (v) => settings.set({ showTips: v }) });
-  const motion = Toggle({ label: 'Reduce motion', hint: 'Fades only. No drifting embers or sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
+  const motion = Toggle({ label: 'Reduce motion', hint: 'Turn off embers and sliding panels.', checked: s.reducedMotion, onChange: (v) => settings.set({ reducedMotion: v }) });
   const speed = Segmented(
     SPEEDS.map((v) => ({ value: v, label: `${v}x` })),
     (SPEEDS as readonly number[]).includes(s.defaultSpeed) ? s.defaultSpeed : 1,
@@ -52,13 +52,13 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
   const preview = h(
     'div',
     { class: 'dk-preview' },
-    h('div', { class: 'dk-preview__bar' }, h('span', { class: 'num' }, 'Feed 400'), h('span', { class: 'num' }, 'Iron 300'), h('span', { class: 'num' }, 'Pop 4 of 12')),
-    h('p', { class: 'dk-preview__text' }, 'The whole interface resizes as you drag. Text stays sharp and nothing wraps off screen.'),
-    h('div', { class: 'dk-preview__row' }, Button({ label: 'Primary', variant: 'primary', onClick: () => undefined }), Button({ label: 'Secondary', onClick: () => undefined })),
+    h('div', { class: 'dk-preview__bar' }, h('span', { class: 'num' }, 'Feed 400'), h('span', { class: 'num' }, 'Iron 300'), h('span', { class: 'num' }, 'Population 4 of 12')),
+    h('p', { class: 'dk-preview__text' }, 'Drag the slider to preview the interface size.'),
+    h('div', { class: 'dk-preview__row' }, Button({ label: 'Main button', variant: 'primary', onClick: () => undefined }), Button({ label: 'Other button', onClick: () => undefined })),
   );
 
   const reset = Button({
-    label: 'Reset to defaults',
+    label: 'Reset all settings',
     icon: 'restart',
     onClick: () => {
       settings.reset();
@@ -70,12 +70,12 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
       tips.set(n.showTips);
       motion.set(n.reducedMotion);
       speed.set(n.defaultSpeed as (typeof SPEEDS)[number]);
-      ctx.toast('Settings are back to their defaults.', 'ok');
+      ctx.toast('All settings are back to their defaults.', 'ok');
     },
   });
 
   const { el } = screenFrame(
-    { title: 'Settings', subtitle: 'Changes apply at once and are saved on this device.', ctx, actions: reset, class: 'dk-settings' },
+    { title: 'Settings', subtitle: 'Changes apply right away and are saved in this browser.', ctx, actions: reset, class: 'dk-settings' },
     h(
       'div',
       { class: 'dk-settings__grid' },
@@ -85,7 +85,7 @@ export function createSettingsScreen(ctx: ScreenContext): ScreenInstance {
         Panel({ title: 'Interface', icon: 'layers' }, scale.el, h('div', { class: 'dk-rule dk-rule--soft' }), preview),
         Panel({ title: 'Game', icon: 'gear' }, edge.el, tips.el, fps.el, motion.el, h('div', { class: 'dk-field' }, h('span', { class: 'dk-field__label' }, 'Default game speed'), speed.el)),
       ),
-      h('div', { class: 'dk-settings__col' }, Panel({ title: 'Sound', icon: 'volume' }, ...volumes.map(([, sl]) => sl.el), h('p', { class: 'dk-field__hint' }, iconEl('info'), 'Sound starts after your first click, as browsers require.'))),
+      h('div', { class: 'dk-settings__col' }, Panel({ title: 'Sound', icon: 'volume' }, ...volumes.map(([, sl]) => sl.el), h('p', { class: 'dk-field__hint' }, iconEl('info'), 'Your browser only allows sound after you click or tap the game.'))),
     ),
   );
   return { el, onShow: () => focusFirst(el, '.dk-slider__input') };

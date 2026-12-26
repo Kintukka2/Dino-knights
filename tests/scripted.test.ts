@@ -202,7 +202,7 @@ describe('what carries over', () => {
   it('says why a mission was lost, and characters speak once', () => {
     const g = campaignGame('a-loud-night');
     for (let i = 0; i < 200; i++) g.update(50);
-    expect(g.said.length).toBe(2);
+    expect(g.said).toHaveLength(missionById('a-loud-night')!.chatter![0]!.lines.length);
     g.world.entities.delete(championOf(g.world, 0)!.id);
     for (let i = 0; i < 12; i++) g.update(50);
     expect(g.summary?.outcome).toBe('defeat');

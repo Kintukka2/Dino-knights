@@ -33,7 +33,7 @@ export interface Step {
   done(v: StepView): boolean;
 }
 
-export type SpeakerId = 'rook' | 'ash' | 'thorn' | 'pell' | 'vane' | 'dross';
+export type SpeakerId = 'rook' | 'ash' | 'thorn' | 'pell' | 'brak' | 'fenna' | 'vane' | 'dross';
 
 export interface Line {
   who: SpeakerId;

@@ -6,6 +6,7 @@ import { h, mmss } from '../kit/h';
 import { Button, Modal, Badge, Kbd } from '../kit/components';
 import { settings } from '../kit/settings';
 import { realmMark, starRow } from './common';
+import { isTouch } from '../kit/touch';
 import { WAR_TIPS } from './tips';
 import type { GameOverExtra, ScreenContext, ShellServices } from './types';
 
@@ -51,7 +52,7 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
     const foot = h(
       'footer',
       { class: 'dk-modal__foot' },
-      Button({ label: 'Cancel', variant: 'ghost', sound: 'back', onClick: () => m.close() }),
+      Button({ label: 'Keep playing', variant: 'ghost', sound: 'back', onClick: () => m.close() }),
       Button({
         label: yes,
         variant: 'danger',
@@ -65,13 +66,13 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
     foot.querySelector<HTMLElement>('.dk-btn--ghost')?.focus();
   };
 
-  const resumeBtn = Button({ label: 'Resume', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
+  const resumeBtn = Button({ label: 'Resume battle', icon: 'play', variant: 'primary', size: 'lg', hotkey: 'Esc', onClick: resume });
   const items = [
     resumeBtn,
-    Button({ label: 'Restart', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this game', 'This battle ends and a new attempt starts from the beginning.', 'Restart', () => ctx.hooks.restart()) }),
+    Button({ label: 'Restart battle', icon: 'restart', size: 'lg', onClick: () => withClose('Restart this battle?', 'You\'ll lose your progress in this battle.', 'Restart battle', () => ctx.hooks.restart()) }),
     Button({ label: 'Settings', icon: 'gear', size: 'lg', onClick: () => openFrom('settings') }),
     Button({ label: 'Controls', icon: 'keyboard', size: 'lg', onClick: () => openFrom('help') }),
-    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit to menu', 'This game ends and is not saved.', 'Quit', () => ctx.hooks.quitToMenu()) }),
+    Button({ label: 'Quit to menu', icon: 'exit', variant: 'danger', size: 'lg', onClick: () => withClose('Quit this battle?', 'You\'ll lose your progress in this battle.', 'Quit battle', () => ctx.hooks.quitToMenu()) }),
   ];
   const menu = h('nav', { class: 'dk-pause__menu', 'aria-label': 'Pause menu' }, ...items);
   menu.addEventListener('keydown', (ev) => {
@@ -89,11 +90,10 @@ export function createPauseOverlay(ctx: ScreenContext, openFrom: (screen: 'setti
     h(
       'div',
       { class: 'dk-pause__box dk-panel' },
-      h('p', { class: 'dk-pause__kicker' }, 'Game paused'),
       h('h2', { class: 'dk-pause__title' }, 'Paused'),
       h('div', { class: 'dk-rule' }),
       menu,
-      h('p', { class: 'dk-pause__foot' }, Kbd('B'), ' pauses without this menu, and you can still give orders. ', Kbd('Esc'), ' opens this menu.'),
+      h('p', { class: 'dk-pause__foot' }, Kbd('B'), ' pauses without this menu, so you can keep giving orders. ', Kbd('Esc'), ' opens this menu.'),
     ),
   );
   return makeOverlay(el, () => window.setTimeout(() => resumeBtn.focus(), 60));
@@ -103,7 +103,7 @@ const ROWS: { key: keyof GameSummary['stats'][number]; label: string; lowerIsBet
   { key: 'unitsTrained', label: 'Units trained' },
   { key: 'unitsKilled', label: 'Units killed' },
   { key: 'unitsLost', label: 'Units lost', lowerIsBetter: true },
-  { key: 'structuresDestroyed', label: 'Structures destroyed' },
+  { key: 'structuresDestroyed', label: 'Bases destroyed' },
   { key: 'basesCaptured', label: 'Bases captured' },
   { key: 'feedGathered', label: 'Feed gathered' },
   { key: 'ironGathered', label: 'Iron gathered' },
@@ -118,9 +118,9 @@ export function reasonLine(s: GameSummary): string {
   }
   if (s.outcome === 'defeat' && s.note) return s.note;
   if (s.outcome === 'victory') {
-    return s.reason === 'objective' ? `The last objective was met at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'Their last'} Siege Corps fell at ${t}.`;
+    return s.reason === 'objective' ? `You completed the last objective at ${t}.` : `${s.config.extraEnemies.length > 0 ? 'The last enemy' : 'The enemy'} lost their last Siege Corps at ${t}.`;
   }
-  return s.reason === 'resign' ? `You resigned at ${t}.` : `Your last base fell at ${t}.`;
+  return s.reason === 'resign' ? `You resigned at ${t}.` : `You lost your last Siege Corps at ${t}.`;
 }
 
 function tick(el: HTMLElement, to: number, ms: number): void {
@@ -142,7 +142,7 @@ export interface GameOverOverlay extends Overlay {
 }
 
 export function createGameOverOverlay(ctx: ScreenContext, services: ShellServices, setRealm: (r: Realm) => void): GameOverOverlay {
-  const root = h('div', { class: 'dk-overlay dk-over', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Game over' });
+  const root = h('div', { class: 'dk-overlay dk-over', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Battle over' });
   const base = makeOverlay(root);
   let primary: HTMLElement | null = null;
 
@@ -190,15 +190,17 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
     const again = Button({ label: win ? 'Play again' : 'Try again', icon: 'restart', variant: next ? 'secondary' : 'primary', size: 'lg', onClick: () => ctx.hooks.restart() });
     primary = next ?? again;
     const easier = extra.easier ? Button({ label: 'Try on Easy', icon: 'shield', size: 'lg', onClick: () => ctx.hooks.restartEasier() }) : null;
+    // Some tips only make sense with a mouse.
+    const tips = WAR_TIPS.filter((x) => !isTouch() || !/hover|right-click/i.test(x));
     // Advice about bases means nothing in a mission that never had one.
-    const tip = win || (s.config.mode === 'mission' && !s.stats[0]?.feedGathered) ? null : WAR_TIPS[Math.floor(s.ticks / 20) % WAR_TIPS.length];
+    const tip = win || (s.config.mode === 'mission' && !s.stats[0]?.feedGathered) ? null : tips[Math.floor(s.ticks / 20) % tips.length];
     root.replaceChildren(
       h('div', { class: 'dk-overlay__scrim' }),
       h(
         'div',
         { class: `dk-over__box dk-panel ${win ? 'is-win' : survival && extra.record ? 'is-win' : 'is-loss'}` },
         h('p', { class: 'dk-over__kicker' }, survival ? 'Last Stand' : s.config.mode === 'mission' ? 'Mission' : 'Battle'),
-        h('h2', { class: 'dk-over__outcome' }, survival ? (extra.record ? 'New best' : `Wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
+        h('h2', { class: 'dk-over__outcome' }, survival ? (extra.record ? 'New record' : `Reached wave ${(s.waves ?? 0) + 1}`) : win ? 'Victory' : 'Defeat'),
         s.stars ? starRow(s.stars, 'dk-over__stars') : null,
         h('p', { class: 'dk-over__reason' }, reasonLine(s)),
         h('div', { class: 'dk-over__time' }, Badge('Time', 'brass', 'hourglass'), h('span', { class: 'num dk-over__clock' }, mmss(s.ticks / 20)), s.championLevel ? Badge(`Champion level ${s.championLevel}`, 'brass', 'crown') : null),
@@ -226,7 +228,7 @@ export function createGameOverOverlay(ctx: ScreenContext, services: ShellService
       build(s, extra);
       base.show();
       services.audio.ui(s.outcome === 'victory' || extra.record ? 'victory' : 'defeat');
-      window.setTimeout(() => primary?.focus(), 700);
+      window.setTimeout(() => primary?.focus({ preventScroll: true }), 700);
     },
   };
 }

@@ -236,7 +236,7 @@ export interface UpgradeInfo {
 export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
   const next = BASE_TIERS[base.tier];
   if (!next || !next.upgradeCost) {
-    return { nextTier: null, name: 'Citadel', cost: null, seconds: 0, unlocks: [], popCap: 0, blurb: '', enabled: false, reason: 'Already a Citadel.' };
+    return { nextTier: null, name: 'Citadel', cost: null, seconds: 0, unlocks: [], popCap: 0, blurb: '', enabled: false, reason: 'This base is fully upgraded.' };
   }
   const unlocks = Object.values(UNITS).filter((u) => u.minTier === next.tier && !u.isChampion).map((u) => u.name);
   const info: UpgradeInfo = {
@@ -245,7 +245,7 @@ export function upgradeInfo(world: World, base: Entity): UpgradeInfo {
   };
   const p = world.players[base.owner];
   if (base.state !== 'planted') return { ...info, enabled: false, reason: 'Plant the base first.' };
-  if (base.upgrading) return { ...info, enabled: false, reason: 'An upgrade is already under way.' };
+  if (base.upgrading) return { ...info, enabled: false, reason: 'This base is already upgrading.' };
   if (p && !canAfford(p, next.upgradeCost)) {
     return { ...info, enabled: false, reason: `Needs ${next.upgradeCost.feed} feed and ${next.upgradeCost.iron} iron. You have ${Math.floor(p.feed)} and ${Math.floor(p.iron)}.` };
   }
@@ -258,9 +258,9 @@ export interface Availability {
 }
 
 export function packUpInfo(base: Entity): Availability {
-  if (base.state !== 'planted') return { enabled: false, reason: 'It is not planted.' };
-  if (base.upgrading) return { enabled: false, reason: 'Wait for the upgrade to finish.' };
-  if (base.queue.length > 0) return { enabled: false, reason: 'Cancel production before packing up.' };
+  if (base.state !== 'planted') return { enabled: false, reason: "This Siege Corps isn't planted." };
+  if (base.upgrading) return { enabled: false, reason: 'Wait for the upgrade to finish before you pack up.' };
+  if (base.queue.length > 0) return { enabled: false, reason: 'Finish or cancel the units in training before you pack up.' };
   return { enabled: true };
 }
 
@@ -325,12 +325,12 @@ export function cardLayout(game: Game, sub: Subgroup | null): CardSlot[] {
   }
   if (sub.kind === 'carrier') {
     const c = sub.entities[0] as Entity;
-    slots[0] = actionSlot(0, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'It is already on its way down.' });
+    slots[0] = actionSlot(0, 'plant', 'P', { enabled: c.state === 'idle' || c.state === 'moving', reason: 'Wait for this Siege Corps to finish planting or packing up.' });
     slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
     return slots;
   }
   const canAttack = sub.entities.some((e) => UNITS[e.defId]?.attack);
-  slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'None of those can attack.' }, game.commandMode === 'attackMove');
+  slots[0] = actionSlot(0, 'attackMove', 'A', { enabled: canAttack, reason: 'Nothing selected can attack. Select units that can fight.' }, game.commandMode === 'attackMove');
   slots[1] = actionSlot(1, 'stop', 'S', { enabled: true });
   if (sub.defId === 'shade_agent') slots[2] = actionSlot(2, 'capture', '', { enabled: true });
   return slots;

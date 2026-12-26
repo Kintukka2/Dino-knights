@@ -18,11 +18,11 @@ interface AlertKind {
 export const ALERT_KINDS: Record<string, AlertKind> = {
   'base-attacked': { text: 'Base under attack', icon: 'warn', tone: 'danger', sound: 'error', vignette: true },
   'unit-attacked': { text: 'Units under attack', icon: 'crosshair', tone: 'danger', sound: 'notify' },
-  'base-captured': { text: 'Base captured', icon: 'flag', tone: 'danger', sound: 'error', vignette: true },
+  'base-captured': { text: 'You lost a base. The enemy captured it', icon: 'flag', tone: 'danger', sound: 'error', vignette: true },
   'enemy-spotted': { text: 'Enemy spotted', icon: 'eye', tone: 'info', sound: 'notify' },
-  'under-capture': { text: 'Base under capture. Kill the Shade Agents', icon: 'skull', tone: 'danger', sound: 'error', vignette: true },
-  'low-pop': { text: 'Population full. Upgrade a base or plant another', icon: 'people', tone: 'brass', sound: 'notify' },
-  'cant-afford': { text: "Can't afford that", icon: 'coins', tone: 'brass', sound: 'error' },
+  'under-capture': { text: 'Shade Agents are capturing your base. Kill them', icon: 'skull', tone: 'danger', sound: 'error', vignette: true },
+  'low-pop': { text: 'Population is full. Upgrade a base or plant another', icon: 'people', tone: 'brass', sound: 'notify' },
+  'cant-afford': { text: 'Not enough feed or iron', icon: 'coins', tone: 'brass', sound: 'error' },
 };
 
 const LIFE_MS = 6000;
